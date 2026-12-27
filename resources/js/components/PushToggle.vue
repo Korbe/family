@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HttpError } from '@/lib/http';
 import { usePush } from '@/lib/push';
 import { ref } from 'vue';
 
@@ -11,8 +12,9 @@ async function run(action: () => Promise<void>) {
     error.value = '';
     try {
         await action();
-    } catch {
-        error.value = 'Das hat nicht geklappt. Bitte versuche es noch einmal.';
+    } catch (exception) {
+        // Der Name des Browserfehlers verrät, ob es am Schlüssel, am Netz oder am Gerät liegt.
+        error.value = exception instanceof HttpError ? exception.message : `Dein Browser konnte das nicht einschalten (${exception instanceof Error ? exception.name : 'unbekannter Fehler'}).`;
     } finally {
         busy.value = false;
     }

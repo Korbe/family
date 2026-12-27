@@ -37,7 +37,7 @@ class InvitedToFamily extends Notification implements ShouldBeEncrypted, ShouldQ
             bubble: "Mach mit bei „{$this->familyName}“!",
             action: 'Einladung ansehen',
             url: $this->link,
-            notes: ['In der Family Sync schreibt ihr miteinander, teilt Fotos und plant Termine.', 'Der Link gilt '.config('family.invitation_days').' Tage und nur für dich.'],
+            notes: ['In Family Sync schreibt ihr miteinander, teilt Fotos und plant Termine.', 'Der Link gilt '.config('family.invitation_days').' Tage und nur für dich.'],
         );
     }
 }

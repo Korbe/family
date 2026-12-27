@@ -17,7 +17,7 @@
 | `SESSION_SECURE_COOKIE` | `true` |
 | `DB_*` | Eigener Datenbankbenutzer mit Passwort, nicht `root` |
 | `MAIL_*` | SMTP-Zugang, sonst kommen Einladungen und Passwort-Links nicht an |
-| `VAPID_SUBJECT` und Schlüssel | `php artisan webpush:vapid`, danach nie ändern, sonst verlieren alle Geräte ihr Push |
+| `VAPID_SUBJECT` und Schlüssel | Erst `php artisan config:clear`, dann einmal `php artisan webpush:vapid`, danach nie ändern, sonst verlieren alle Geräte ihr Push. Ohne `config:clear` können zwei Schlüssel aneinanderhängen |
 | `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
 | `TRUSTED_PROXIES` | Nur hinter einem Reverse Proxy: dessen Adresse |
 
@@ -65,5 +65,7 @@ Täglich gemeinsam sichern, verschlüsselt und außerhalb des Servers: die Daten
 
 - `GET /up` antwortet mit 200, solange die App läuft.
 - Fehler stehen in `storage/logs/laravel*.log`, Sicherheitsereignisse in `storage/logs/security-*.log`.
-- `php artisan queue:failed` zeigt gescheiterte Push-Nachrichten und E-Mails.
+- `php artisan queue:failed` zeigt gescheiterte E-Mails und abgebrochene Aufträge.
+- Lehnt ein Push-Dienst eine Nachricht ab, steht `push.rejected` im Protokoll.
+- `php artisan family:push-test name@example.com` prüft Push für ein Konto und schickt eine Test-Nachricht an dessen Geräte.
 - Ein externer Fehlerdienst ist nicht eingebaut, weil er Familiendaten an Dritte senden könnte.

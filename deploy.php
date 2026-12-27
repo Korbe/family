@@ -11,6 +11,9 @@ set('repository', 'https://github.com/Korbe/family.git');
 // invoice originals) between releases, makes storage/ and bootstrap/cache writable,
 // runs composer install, storage:link, the caches and the migrations.
 
+// The recipe leaves out storage/app/private, where the photos are stored
+add('writable_dirs', ['storage/app/private']);
+
 // PHP-FPM service on the server (systemctl name)
 set('php_fpm_service', 'php8.3-fpm');
 
@@ -101,7 +104,7 @@ before('deploy', 'deploy:check_local');
 after('deploy:vendors', 'assets:build');
 after('assets:build', 'assets:upload');
 
-// The queue worker (systemd: mesync-queue) ends after its current job and is started
+// The queue worker (systemd: family-queue) ends after its current job and is started
 // again by systemd in the new release; nginx doesn't need a reload (config unchanged)
 after('deploy:success', 'fpm:reload');
 after('deploy:success', 'artisan:queue:restart');
