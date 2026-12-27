@@ -166,10 +166,7 @@ onBeforeUnmount(() => {
                         </p>
                         <aside v-else class="mx-auto my-4 flex max-w-md items-start gap-3 rounded-2xl border border-dashed border-muted/60 bg-surface px-4 py-3">
                             <Bot class="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
-                            <div>
-                                <p class="font-semibold">{{ row.item.body }}</p>
-                                <p class="text-sm text-muted">Diesen Hinweis siehst nur du.</p>
-                            </div>
+                            <p class="font-semibold">{{ row.item.body }}</p>
                         </aside>
                     </template>
                 </div>

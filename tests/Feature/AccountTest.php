@@ -128,4 +128,31 @@ class AccountTest extends TestCase
         $this->get('/login')->assertOk()->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeader('Content-Security-Policy')->assertHeader('Referrer-Policy', 'same-origin');
     }
+
+    public function test_profile_completion_grows_with_every_step(): void
+    {
+        [$user, $relative] = User::factory(2)->create();
+        $family = Family::factory()->withMembers($user, $relative)->create();
+        $user->profile()->update(['phone' => null, 'street' => null, 'house_number' => null, 'postal_code' => null, 'city' => null]);
+        $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => $user->email, 'birth_date' => '1990-01-01'];
+        $percent = function () use ($user, $family): int {
+            $account = $this->actingAs($user->fresh())->get('/konto')->inertiaProps('completion');
+            $this->assertSame($account, $this->get($this->url($family, 'feed'))->inertiaProps('completion'));
+
+            return $account['percent'];
+        };
+        $this->assertSame(40, $percent());
+
+        $this->put('/user/profile-information', $data + ['phone' => '+43 660 123', 'city' => 'Wien']);
+        $this->assertSame('Dein Profil ist gespeichert.', $this->get('/konto')->inertiaProps('flash.status'));
+        $this->assertSame(60, $percent());
+        // Eine Straße ist nicht nötig, der Ort allein reicht aber nicht.
+        $this->put('/user/profile-information', $data + ['phone' => '+43 660 123', 'house_number' => '12', 'postal_code' => '1010', 'city' => 'Wien']);
+        $this->assertSame(80, $percent());
+        $this->post('/konto/profilbild', ['photo' => UploadedFile::fake()->image('ich.jpg', 600, 600)]);
+        $this->assertSame(100, $percent());
+        $this->delete('/konto/profilbild');
+        $this->assertSame(80, $percent());
+        $this->assertStringNotContainsString('completion', $this->actingAs($relative)->get($this->url($family, "mitglieder/{$user->id}"))->getContent());
+    }
 }

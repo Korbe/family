@@ -9,6 +9,7 @@ use App\Services\PhotoStore;
 use App\Support\ColorPalette;
 use App\Support\PhotoRules;
 use App\Support\Present;
+use App\Support\ProfileCompletion;
 use App\Support\ProfileRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,7 @@ class AccountController extends Controller
             ],
             'palette' => $user->palette?->only(['source', 'preset', 'bubble_color']),
             'presets' => ColorPalette::PRESETS,
+            'completion' => ProfileCompletion::for($user),
         ]);
     }
 
@@ -95,7 +97,7 @@ class AccountController extends Controller
             'familien' => $families,
             'meldungen' => $user->reports()->get(['type', 'status', 'body', 'page', 'device', 'created_at']),
         ], options: JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-            ->header('Content-Disposition', 'attachment; filename="family-app-meine-daten.json"')
+            ->header('Content-Disposition', 'attachment; filename="family-sync-meine-daten.json"')
             ->header('Cache-Control', 'no-store, private');
     }
 

@@ -29,10 +29,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer));
             class="flex min-h-11 max-w-full items-center gap-1.5 rounded-xl px-2.5 hover:bg-canvas"
             :aria-expanded="open"
             aria-haspopup="true"
-            aria-label="Familie wechseln"
+            :aria-label="family ? `Family Sync, ${family.name}, Familie wechseln` : 'Familie wechseln'"
             @click="open = !open"
         >
-            <span class="truncate font-display text-xl font-bold tracking-tight">{{ family?.name ?? 'Family App' }}</span>
+            <span class="min-w-0 text-left">
+                <span v-if="family" class="block text-xs leading-4 font-semibold text-muted">Family Sync</span>
+                <span class="block truncate font-display text-xl leading-6 font-bold tracking-tight">{{ family?.name ?? 'Family Sync' }}</span>
+            </span>
             <ChevronDown class="size-5 shrink-0 transition-transform" :class="{ 'rotate-180': open }" aria-hidden="true" />
         </button>
 

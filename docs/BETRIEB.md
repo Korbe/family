@@ -47,7 +47,7 @@ Scheduler als Cronjob, täglich um 8 Uhr für Geburtstags-Hinweise:
 Queue-Worker für Push und E-Mail, überwacht durch Supervisor oder systemd:
 
 ```ini
-[program:family-app-queue]
+[program:family-sync-queue]
 command=php /pfad/zur/app/artisan queue:work --tries=3 --max-time=3600
 autostart=true
 autorestart=true

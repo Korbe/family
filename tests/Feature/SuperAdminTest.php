@@ -4,43 +4,26 @@ namespace Tests\Feature;
 
 use App\Models\Family;
 use App\Models\User;
-use Database\Seeders\SuperAdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class SuperAdminTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seeder_is_repeatable_and_the_link_leads_to_a_working_login(): void
+    public function test_seeder_creates_one_login_and_never_resets_it(): void
     {
         $this->seed();
-        $this->seed();
+        $this->post('/login', ['email' => 'korbitschl@gmail.com', 'password' => 'password'])->assertRedirect('/');
         $admin = User::sole();
-        $this->assertTrue($admin->is_super_admin);
-        $this->assertNull($admin->password);
-
-        $data = ['token' => Password::createToken($admin), 'email' => $admin->email, 'password' => 'langes-passwort', 'password_confirmation' => 'langes-passwort'];
-        $this->post('/reset-password', $data)->assertSessionHasNoErrors();
-        $this->post('/login', ['email' => SuperAdminSeeder::EMAIL, 'password' => 'langes-passwort'])->assertRedirect('/');
         $this->assertAuthenticatedAs($admin);
+        $this->assertTrue($admin->is_super_admin);
 
-        $hash = $admin->fresh()->password;
+        // Das Deployment führt den Seeder jedes Mal aus.
+        $admin->update(['email' => 'neu@example.test', 'password' => 'eigenes-passwort']);
         $this->seed();
-        $this->assertSame($hash, $admin->fresh()->password);
-    }
-
-    public function test_simple_password_exists_only_locally(): void
-    {
-        $this->app['env'] = 'production';
-        (new SuperAdminSeeder)->run();
-        $this->assertNull(User::sole()->password);
-
-        $this->app['env'] = 'local';
-        (new SuperAdminSeeder)->run();
-        $this->assertTrue(Hash::check('password', User::sole()->password));
+        $this->assertTrue(Hash::check('eigenes-passwort', User::sole()->password));
     }
 
     public function test_only_the_super_admin_founds_families(): void

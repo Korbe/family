@@ -12,6 +12,7 @@ use App\Support\Present;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Laravel\Fortify\Fortify;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -36,7 +37,12 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn (Family $family) => ['id' => $family->ulid, 'name' => $family->name]) ?? [],
             'family' => fn () => ($current = $this->currentFamily($request)) ? $this->family($current, $request->user()) : null,
             'flash' => fn () => [
-                'status' => $request->session()->get('status'),
+                // Fortify meldet nur Kennungen statt lesbarer Texte.
+                'status' => match ($status = $request->session()->get('status')) {
+                    Fortify::PROFILE_INFORMATION_UPDATED => 'Dein Profil ist gespeichert.',
+                    Fortify::PASSWORD_UPDATED => 'Dein Passwort ist geändert.',
+                    default => $status,
+                },
                 'invite_link' => $request->session()->get('invite_link'),
             ],
             'push_key' => config('webpush.vapid.public_key') ?: null,

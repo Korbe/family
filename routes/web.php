@@ -111,6 +111,7 @@ Route::middleware(['auth', 'onboarded'])->group(function () {
         Route::get('/wichteln', [WichtelController::class, 'show'])->name('family.wichteln');
         Route::post('/wichteln', [WichtelController::class, 'store']);
         Route::delete('/wichteln', [WichtelController::class, 'destroy']);
+        Route::put('/wichteln/auswahl', [WichtelController::class, 'exclude'])->middleware('throttle:messages');
         Route::put('/wichteln/wunsch', [WichtelController::class, 'wish'])->middleware('throttle:messages');
         Route::delete('/wichteln/wunsch', [WichtelController::class, 'withdraw']);
         Route::post('/wichteln/auslosung', [WichtelController::class, 'draw']);

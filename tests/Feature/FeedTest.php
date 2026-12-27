@@ -9,6 +9,9 @@ use App\Notifications\BirthdayReminder;
 use App\Notifications\FeedMessagePosted;
 use App\Notifications\InvitedToFamily;
 use App\Notifications\PrivateMessageReceived;
+use App\Notifications\WichtelComplete;
+use App\Notifications\WichtelDrawn;
+use App\Notifications\WichtelStarted;
 use App\Services\DataEraser;
 use App\Services\FamilyMembers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -201,6 +204,9 @@ class FeedTest extends TestCase
             new FeedMessagePosted($message, $this->family),
             new PrivateMessageReceived($this->chat($this->family, $this->anna, $this->ben), $this->family, 'Anna'),
             new BirthdayReminder($this->family, 'Bald'),
+            new WichtelDrawn($this->family),
+            new WichtelStarted($this->family),
+            new WichtelComplete($this->family),
         ];
         foreach ($notifications as $notification) {
             $restored = unserialize(serialize($notification));

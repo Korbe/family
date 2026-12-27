@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import Avatar from '@/components/Avatar.vue';
+import AvatarCropper from '@/components/AvatarCropper.vue';
 import ColorPicker from '@/components/ColorPicker.vue';
 import AddressFields from '@/components/AddressFields.vue';
 import Field from '@/components/Field.vue';
 import InstallHint from '@/components/InstallHint.vue';
+import ProfileProgress from '@/components/ProfileProgress.vue';
 import PushToggle from '@/components/PushToggle.vue';
-import { shrinkPhoto } from '@/lib/image';
 import { disablePush } from '@/lib/push';
-import type { PaletteChoice, Presets } from '@/types';
+import type { Completion, PaletteChoice, Presets } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -15,6 +16,7 @@ const props = defineProps<{
     profile: { first_name: string; last_name: string; email: string; birth_date: string; phone: string | null; street: string | null; house_number: string | null; postal_code: string | null; city: string | null };
     palette: { source: PaletteChoice['source']; preset: string | null; bubble_color: string } | null;
     presets: Presets;
+    completion: Completion;
 }>();
 const me = computed(() => usePage().props.auth!);
 
@@ -28,6 +30,7 @@ const password = useForm({ current_password: '', password: '', password_confirma
 const removal = useForm({ password: '' });
 const avatar = useForm<{ photo: File | null }>({ photo: null });
 const input = ref<HTMLInputElement>();
+const picked = ref<File | null>(null);
 const saved = ref(false);
 const loggingOut = ref(false);
 
@@ -41,13 +44,26 @@ const savePassword = () =>
             saved.value = true;
         },
     });
-async function pickAvatar(event: Event) {
+function pickAvatar(event: Event) {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     target.value = '';
     if (!file) return;
-    avatar.photo = await shrinkPhoto(file);
-    avatar.post('/konto/profilbild', keep);
+    avatar.clearErrors();
+    picked.value = file;
+}
+function saveAvatar(photo: File) {
+    avatar.photo = photo;
+    avatar.post('/konto/profilbild', { ...keep, onSuccess: () => (picked.value = null) });
+}
+function goTo(step: string) {
+    if (step === 'avatar') {
+        input.value?.click();
+        return;
+    }
+    const target = document.getElementById(`schritt-${step}`);
+    target?.scrollIntoView({ block: 'center' });
+    target?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
 }
 async function logout() {
     loggingOut.value = true;
@@ -64,6 +80,8 @@ async function logout() {
             <button type="button" class="btn btn-quiet" :disabled="loggingOut" @click="logout">Abmelden</button>
         </div>
 
+        <ProfileProgress v-if="completion.percent < 100" :completion="completion" @go="goTo" />
+
         <section class="card">
             <h2 class="text-lg font-bold">Profil</h2>
             <div class="mt-4 flex flex-wrap items-center gap-4">
@@ -71,7 +89,7 @@ async function logout() {
                 <input ref="input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pickAvatar" />
                 <button type="button" class="btn btn-quiet" :disabled="avatar.processing" @click="input?.click()">Profilbild wählen</button>
                 <button v-if="me.avatar" type="button" class="min-h-11 px-2 font-semibold text-danger hover:underline" @click="router.delete('/konto/profilbild', keep)">Entfernen</button>
-                <p v-if="avatar.hasErrors" class="w-full text-sm text-danger" role="alert">{{ Object.values(avatar.errors)[0] }}</p>
+                <AvatarCropper v-if="picked" :file="picked" :busy="avatar.processing" :error="Object.values(avatar.errors)[0]" @close="picked = null" @crop="saveAvatar" />
             </div>
             <form class="mt-5 grid gap-4 sm:grid-cols-2" @submit.prevent="saveProfile">
                 <Field v-model="profile.first_name" label="Vorname" autocomplete="given-name" required :error="profile.errors.first_name" />
@@ -79,8 +97,8 @@ async function logout() {
                 <Field v-model="profile.email" class="sm:col-span-2" label="E-Mail" type="email" autocomplete="email" required :error="profile.errors.email" />
                 <Field v-if="profile.email.toLowerCase() !== props.profile.email" v-model="profile.current_password" label="Aktuelles Passwort" type="password" autocomplete="current-password" hint="Zur Sicherheit beim Ändern der E-Mail" :error="profile.errors.current_password" />
                 <Field v-model="profile.birth_date" label="Geburtsdatum" type="date" autocomplete="bday" required :error="profile.errors.birth_date" />
-                <Field v-model="profile.phone" label="Telefon (freiwillig)" type="tel" autocomplete="tel" :error="profile.errors.phone" />
-                <AddressFields :form="profile" class="sm:col-span-2" />
+                <div id="schritt-phone"><Field v-model="profile.phone" label="Telefon (freiwillig)" type="tel" autocomplete="tel" :error="profile.errors.phone" /></div>
+                <AddressFields id="schritt-address" :form="profile" class="sm:col-span-2" />
                 <p class="text-sm text-muted sm:col-span-2">Diese Angaben sehen die Mitglieder aller Familien, in denen du bist.</p>
                 <div class="flex items-center gap-3 sm:col-span-2">
                     <button type="submit" class="btn btn-primary" :disabled="profile.processing">Profil speichern</button>

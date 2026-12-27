@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Family App",
-    "short_name": "Family App",
+    "name": "Family Sync",
+    "short_name": "Family Sync",
     "description": "Der private Treffpunkt für deine Familie",
     "lang": "de",
     "start_url": "/",

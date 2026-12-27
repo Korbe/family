@@ -25,7 +25,7 @@ const leaveError = computed(() => (page.props.errors as Record<string, string>).
 const options = [
     { key: 'push_feed' as const, label: 'Neue Beiträge im Feed' },
     { key: 'push_private' as const, label: 'Private Nachrichten' },
-    { key: 'push_reminders' as const, label: 'Meine persönlichen Erinnerungen' },
+    { key: 'push_reminders' as const, label: 'Meine persönlichen Erinnerungen, auch Wichteln' },
 ];
 
 async function copy() {

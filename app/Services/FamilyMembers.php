@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class FamilyMembers
 {
-    public function __construct(private readonly SystemBot $bot) {}
+    public function __construct(private readonly SystemBot $bot, private readonly WichtelDraw $wichteln) {}
 
     public function createFamily(User $user, string $name): Family
     {
@@ -93,10 +93,9 @@ class FamilyMembers
             $this->ensureAnotherAdmin($membership);
             // Persönliche Hinweise gehören zur Mitgliedschaft und enden mit ihr.
             $membership->family->systemNotifications()->where('user_id', $membership->user_id)->delete();
-            // Vor der Auslosung fällt auch der Wichtelwunsch weg. Danach bleibt die Reihe bestehen.
-            $membership->family->wichtelRounds()->whereNull('drawn_at')->get()
-                ->each(fn ($round) => $round->participants()->where('user_id', $membership->user_id)->delete());
             $membership->delete();
+            // Vor der Auslosung fällt auch der Wichtelwunsch weg. Danach bleibt die Reihe bestehen.
+            $this->wichteln->memberLeft($membership->family, $membership->user_id);
             SecurityLog::write('membership.removed', [
                 'family' => $membership->family_id, 'user' => $membership->user_id, 'by' => $actor->id,
             ]);

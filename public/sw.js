@@ -2,7 +2,7 @@
  * Offline-Regel: Zwischengespeichert werden nur Programmdateien ohne persönlichen Inhalt.
  * Seiten, JSON-Antworten und Medien gehen immer direkt ans Netz.
  */
-const CACHE = 'family-app-v2';
+const CACHE = 'family-sync-v3';
 const SHELL = ['/offline.html', '/icons/icon.svg', '/icons/icon-192.png'];
 const MAX_ASSETS = 120;
 

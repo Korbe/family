@@ -5,7 +5,7 @@ require 'recipe/laravel.php';
 
 // Config
 
-set('repository', 'https://github.com/Korbe/Ortsburg.git');
+set('repository', 'https://github.com/Korbe/family.git');
 
 // The Laravel recipe already shares .env and storage/ (incl. the private receipts and
 // invoice originals) between releases, makes storage/ and bootstrap/cache writable,
@@ -23,7 +23,7 @@ set('default_timeout', 900);
 host('217.154.67.144')
     ->set('ssh_multiplexing', false)
     ->set('remote_user', 'deployer')
-    ->set('deploy_path', '/var/www/ortsburg');
+    ->set('deploy_path', '/var/www/family');
 
 // The server deploys this branch from GitHub
 set('branch', 'master');
@@ -101,7 +101,10 @@ before('deploy', 'deploy:check_local');
 after('deploy:vendors', 'assets:build');
 after('assets:build', 'assets:upload');
 
+// The queue worker (systemd: mesync-queue) ends after its current job and is started
+// again by systemd in the new release; nginx doesn't need a reload (config unchanged)
 after('deploy:success', 'fpm:reload');
+after('deploy:success', 'artisan:queue:restart');
 
 after('deploy:setup', 'deploy:unlock');
 after('deploy:failed', 'deploy:unlock');

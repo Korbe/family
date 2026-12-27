@@ -50,6 +50,12 @@ export interface Timeline {
     has_more: boolean;
 }
 
+/** Fortschritt des eigenen Profils. */
+export interface Completion {
+    percent: number;
+    steps: { key: string; label: string; done: boolean }[];
+}
+
 export interface Unread {
     feed: number;
     chats: number;

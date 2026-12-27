@@ -1,4 +1,4 @@
-# Family App
+# Family Sync
 
 Private Plattform für Familien: Feed als Startseite und Familienchat, private Chats, Kalender, Galerie, Mitgliederprofile und persönliche Farben. Ein Konto kann zu mehreren Familien gehören.
 
@@ -11,7 +11,7 @@ Laravel 13, Vue 3 mit TypeScript, Inertia 3, Tailwind 4, MySQL, Fortify, Spatie 
 3. `php artisan webpush:vapid` (Windows: vorher `OPENSSL_CONF` setzen, siehe unten)
 4. `php artisan migrate`
 5. `npm run build`, beim Entwickeln `npm run dev`
-6. `php artisan db:seed` legt den Super-Admin an (lokal mit Passwort `password`, auf dem Server mit einem Link zum Passwortsetzen). Danach Familie gründen und die anderen einladen
+6. `php artisan db:seed` legt den Super-Admin an (Passwort `password`, nach der ersten Anmeldung unter „Mein Konto“ sofort ändern). Danach Familie gründen und die anderen einladen
 
 Installation, Service Worker und Push funktionieren nur über **https**. Dem Laragon-Zertifikat muss der Browser vertrauen.
 

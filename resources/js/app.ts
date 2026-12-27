@@ -12,7 +12,7 @@ registerServiceWorker();
 const pages = import.meta.glob<{ default: DefineComponent }>('./pages/**/*.vue');
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · Family App` : 'Family App'),
+    title: (title) => (title ? `${title} · Family Sync` : 'Family Sync'),
     resolve: async (name) => {
         const page = (await pages[`./pages/${name}.vue`]()).default;
         // Seiten ohne eigene Angabe laufen im Familien-Layout.

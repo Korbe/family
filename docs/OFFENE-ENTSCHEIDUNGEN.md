@@ -20,7 +20,9 @@ Wo der Auftrag nichts festlegt, gilt vorerst die vorsichtigste einfache Lösung.
 ## Entschieden
 
 - **Konten:** nur mit Einladung (`FAMILY_OPEN_REGISTRATION=false`). Familien gründet nur der Super-Admin (`users.is_super_admin`, gesetzt vom `SuperAdminSeeder`). In Familien, in denen er kein Mitglied ist, hat er keinen Einblick.
-- **Wichteln:** Die Verwaltung startet eine Runde je Familie. Wer einen Wunsch einträgt, macht mit. Ausgelost wird ab drei Personen, danach ist nichts mehr änderbar. Jede Person sieht nur ihr eigenes Los und den Wunsch dazu, auch die Verwaltung. Beim Beenden werden Wünsche und Lose gelöscht. Ausschlüsse, Budget und Zahlungsdaten gibt es nicht.
+- **Profil vervollständigen:** Fünf gleich gewichtete Schritte: Geburtstag, Farbe, Telefon, Adresse, Profilbild. Wer beim Einrichten alles ausfüllt, steht bei 80 %, dann fehlt nur das Bild. Den Stand sieht nur die Person selbst.
+- **Adresse:** Ein Klick im Mitgliederprofil öffnet Google Maps. Erst dabei geht die Adresse an Google.
+- **Wichteln:** Die Verwaltung startet eine Runde je Familie. Start und Auslosung stehen im Feed und kommen als Push. Beim Start und bis zur Auslosung kann sie Mitglieder herausnehmen, etwa kleine Kinder. Diese bekommen keine Hinweise und können keinen Wunsch eintragen. Haben alle übrigen einen Wunsch eingetragen, erfährt es die Verwaltung genauso. Wer einen Wunsch einträgt, macht mit. Ausgelost wird ab zwei Personen, danach ist nichts mehr änderbar. Jede Person sieht nur ihr eigenes Los und den Wunsch dazu, auch die Verwaltung. Beim Beenden werden Wünsche und Lose gelöscht. Verbotene Paarungen, Budget und Zahlungsdaten gibt es nicht.
 - **Galerie:** Ein Foto liegt in der Galerie oder in genau einem Album. Alle Mitglieder legen Alben an, verschieben und sortieren. Umbenennen und löschen darf ein Album, wer es erstellt hat, und die Verwaltung. Beim Löschen bleiben die Fotos erhalten.
 - **Feed:** Eigene Nachrichten kann man für alle löschen, samt Fotos und Likes. Fremde löscht niemand, auch die Verwaltung nicht.
 - **Beitritt:** Der System-Bot meldet ihn allen Mitgliedern im Feed, ohne Push. Wird das Konto gelöscht, verschwindet auch die Meldung.

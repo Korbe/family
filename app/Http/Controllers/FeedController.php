@@ -11,6 +11,7 @@ use App\Services\ChatOverview;
 use App\Services\PhotoStore;
 use App\Support\CurrentFamily;
 use App\Support\Present;
+use App\Support\ProfileCompletion;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class FeedController extends Controller
     {
         return Inertia::render('Feed', [
             'timeline' => $this->page($current, $request->user()),
+            'completion' => ProfileCompletion::for($request->user()),
             'upcoming' => $current->family->events()->with('creator')
                 ->where('ends_at', '>=', now())
                 ->where('starts_at', '<=', now()->addDays(7))

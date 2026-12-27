@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import Avatar from '@/components/Avatar.vue';
 import Field from '@/components/Field.vue';
+import WichtelExclusions from '@/components/WichtelExclusions.vue';
+import WichtelMembers from '@/components/WichtelMembers.vue';
 import type { Person } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Gift } from '@lucide/vue';
@@ -10,19 +12,22 @@ const props = defineProps<{
     round: {
         name: string;
         drawn: boolean;
+        excluded: boolean;
         my_wish: string | null;
         recipient: { person: Person; wish: string } | null;
         participants: Person[];
         missing: string[];
     } | null;
     min_participants: number;
+    members: Person[];
+    excluded: number[];
 }>();
 const page = usePage();
 const isAdmin = computed(() => page.props.family!.is_admin);
 const base = computed(() => `/familie/${page.props.family!.id}/wichteln`);
 const errors = computed(() => page.props.errors as Record<string, string>);
 
-const start = useForm({ name: `Wichteln ${new Date().getFullYear()}` });
+const start = useForm({ name: `Wichteln ${new Date().getFullYear()}`, excluded: [] as number[] });
 const wish = useForm({ wish: props.round?.my_wish ?? '' });
 const confirming = ref<'draw' | 'end' | null>(null);
 const busy = ref(false);
@@ -47,6 +52,7 @@ const options = {
                 <p class="mt-1 text-muted">Danach trägt jede Person einen Wunsch ein, und du losest aus.</p>
                 <form class="mt-4 space-y-4" @submit.prevent="start.post(base, { preserveScroll: true })">
                     <Field v-model="start.name" label="Name der Runde" maxlength="120" required :error="start.errors.name" />
+                    <WichtelMembers v-model="start.excluded" :members="members" :error="start.errors.excluded" />
                     <button type="submit" class="btn btn-primary" :disabled="start.processing"><Gift class="size-5" aria-hidden="true" /> Runde starten</button>
                 </form>
             </template>
@@ -68,7 +74,10 @@ const options = {
                 <p class="text-muted">{{ round.my_wish ? 'Die Person, die du gezogen hast, hat ihr Konto gelöscht. Bitte lasst neu auslosen.' : 'Diese Runde ist schon ausgelost, du bist nicht dabei.' }}</p>
             </section>
 
-            <section v-if="!round.drawn" class="card">
+            <section v-if="!round.drawn && round.excluded" class="card">
+                <p class="text-muted">In dieser Runde machst du nicht mit.</p>
+            </section>
+            <section v-else-if="!round.drawn" class="card">
                 <h2 class="text-lg font-bold">Dein Wunsch</h2>
                 <p class="mt-1 text-muted">Mit einem Wunsch bist du dabei. Lesen kann ihn nur, wer dich zieht.</p>
                 <form class="mt-4 space-y-4" @submit.prevent="wish.put(`${base}/wunsch`, { preserveScroll: true, preserveState: true })">
@@ -92,6 +101,8 @@ const options = {
                 <p v-else class="mt-1 text-muted">Noch niemand.</p>
                 <p v-if="!round.drawn && round.missing.length" class="mt-4 text-sm text-muted">Noch ohne Wunsch: {{ round.missing.join(', ') }}</p>
             </section>
+
+            <WichtelExclusions v-if="isAdmin && !round.drawn" :url="`${base}/auswahl`" :members="members" :excluded="excluded" />
 
             <section v-if="isAdmin" class="card">
                 <h2 class="text-lg font-bold">Verwaltung</h2>

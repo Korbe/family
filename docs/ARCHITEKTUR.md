@@ -22,7 +22,7 @@ Jede Anfrage durchläuft vier Ebenen:
 | `users`, `profiles`, `personal_color_palettes` | `families`, `family_memberships`, `family_invitations` |
 | `push_subscriptions`, `reports` (Wünsche und Fehler) | `feed_messages`, `feed_likes`, `system_notifications` |
 | | `private_conversations`, `…_participants`, `private_messages` |
-| | `calendar_events`, `gallery_albums`, `gallery_photos`, `wichtel_rounds`, `wichtel_participants` |
+| | `calendar_events`, `gallery_albums`, `gallery_photos`, `wichtel_rounds`, `wichtel_participants`, `wichtel_exclusions` |
 
 Abweichungen von der Liste im Auftrag:
 

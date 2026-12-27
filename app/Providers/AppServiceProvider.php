@@ -63,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(LogAuthentication::class);
 
         ResetPassword::toMailUsing(fn (User $user, string $token) => PersonalMail::make(
-            subject: 'Neues Passwort für die Family App',
+            subject: 'Neues Passwort für die Family Sync',
             colors: Present::palette($user),
             name: $user->name,
             bubble: 'Ich brauche ein neues Passwort.',
