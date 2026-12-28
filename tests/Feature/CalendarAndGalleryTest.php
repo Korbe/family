@@ -84,11 +84,12 @@ class CalendarAndGalleryTest extends TestCase
         $this->postJson($url, ['photo' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])->assertUnprocessable();
 
         $this->actingAs($this->carl)->put("{$url}/{$id}", ['caption' => 'x'])->assertForbidden();
-        $this->delete("{$url}/{$id}")->assertForbidden();
         $this->get($url)->assertInertia(fn (Page $page) => $page->has('photos', 1)->where('photos.0.can_edit', false));
 
         $this->actingAs($this->ben)->put("{$url}/{$id}", ['caption' => 'Am See'])->assertSessionHasNoErrors();
-        $this->delete("{$url}/{$id}")->assertSessionHasNoErrors();
+        // Löschen darf jedes Mitglied, auch fremde Fotos.
+        $this->actingAs($this->carl)->delete("{$url}/{$id}")->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('gallery_photos', 0);
         $this->assertSame([], Storage::disk('media')->allFiles());
         // Galerie und Feed sind getrennt.
         $this->assertDatabaseCount('feed_messages', 0);

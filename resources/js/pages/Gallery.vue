@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import AlbumDownload from '@/components/AlbumDownload.vue';
 import Field from '@/components/Field.vue';
 import Lightbox from '@/components/Lightbox.vue';
+import Modal from '@/components/Modal.vue';
 import { formatDate, dayKey } from '@/lib/dates';
 import { http } from '@/lib/http';
 import { PHOTO_TYPES, shrinkPhoto } from '@/lib/image';
@@ -37,7 +39,10 @@ watch(current, (item) => {
     confirming.value = false;
 });
 
+const hint = ref(false);
+
 async function upload(event: Event) {
+    hint.value = false;
     const target = event.target as HTMLInputElement;
     const files = [...(target.files ?? [])];
     target.value = '';
@@ -179,7 +184,7 @@ const chip = 'flex min-h-14 max-w-full items-center gap-2.5 rounded-2xl border-2
                 <button v-if="album?.can_edit" type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-line" aria-label="Album bearbeiten" :aria-expanded="editing" @click="editAlbum"><Pencil class="size-5" aria-hidden="true" /></button>
             </div>
             <input ref="input" type="file" :accept="PHOTO_TYPES" multiple class="hidden" @change="upload" />
-            <button type="button" class="btn btn-primary shrink-0" :disabled="progress !== null" @click="input?.click()">
+            <button type="button" class="btn btn-primary shrink-0" :disabled="progress !== null" @click="hint = true">
                 <ImagePlus class="size-5" aria-hidden="true" /> {{ progress ? `${progress.done} von ${progress.total}` : 'Fotos hochladen' }}
             </button>
         </div>
@@ -236,6 +241,8 @@ const chip = 'flex min-h-14 max-w-full items-center gap-2.5 rounded-2xl border-2
             <span class="hidden pointer-coarse:inline">Halte ein Foto gedrückt, um es zu verschieben.</span>
         </p>
 
+        <AlbumDownload v-if="album && items.length" :key="album.id" :name="album.name" :base="base" :items="items" :has-more="hasMore" />
+
         <div v-if="!items.length" class="py-20 text-center">
             <p class="font-display text-2xl font-bold">{{ album ? 'Das Album ist noch leer' : albums.length ? 'Alle Fotos sind in Alben' : 'Noch keine Fotos' }}</p>
             <p v-if="album" class="mt-2 text-muted">Lade hier Fotos hoch oder zieh sie in der Galerie auf das Album.</p>
@@ -262,13 +269,18 @@ const chip = 'flex min-h-14 max-w-full items-center gap-2.5 rounded-2xl border-2
             }"
         />
 
+        <Modal v-if="hint" title="Nur die schönsten Fotos" @close="hint = false">
+            <p>Lade bitte nur wirklich ausgewählte Fotos hoch. So bleibt die Galerie schön und übersichtlich, ohne Müll.</p>
+            <p class="mt-3 text-muted">Jeder in der Familie kann Fotos löschen, auch die von anderen.</p>
+            <button type="button" class="btn btn-primary mt-5 w-full" @click="input?.click()"><ImagePlus class="size-5" aria-hidden="true" /> Fotos auswählen</button>
+        </Modal>
+
         <Lightbox v-if="current" v-model="openIndex!" :photos="photos" @close="openIndex = null">
             <div class="mx-auto w-full max-w-2xl space-y-3 p-4">
                 <p class="text-sm">{{ current.author }}, {{ formatDate(dayKey(new Date(current.created_at))) }}</p>
                 <form v-if="current.can_edit" class="flex flex-wrap gap-2" @submit.prevent="saveCaption">
                     <input v-model="caption" maxlength="200" placeholder="Beschriftung" aria-label="Beschriftung" class="field min-w-0 flex-1 text-ink" @keydown.stop />
                     <button type="submit" class="btn btn-quiet text-ink" :disabled="saving">Speichern</button>
-                    <button type="button" class="btn border border-white/60 hover:bg-white/15" :disabled="saving" @click="confirming ? remove() : (confirming = true)">{{ confirming ? 'Wirklich löschen' : 'Löschen' }}</button>
                 </form>
                 <p v-else-if="current.caption">{{ current.caption }}</p>
                 <div class="flex flex-wrap items-center gap-2">
@@ -285,6 +297,7 @@ const chip = 'flex min-h-14 max-w-full items-center gap-2.5 rounded-2xl border-2
                     </select>
                     <button type="button" class="btn flex-1 border border-white/60 px-3 hover:bg-white/15 sm:flex-none" :disabled="openIndex === 0" @click="nudge(-1)"><ArrowLeft class="size-5" aria-hidden="true" /> Nach vorne</button>
                     <button type="button" class="btn flex-1 border border-white/60 px-3 hover:bg-white/15 sm:flex-none" :disabled="openIndex === items.length - 1" @click="nudge(1)">Nach hinten <ArrowRight class="size-5" aria-hidden="true" /></button>
+                    <button type="button" class="btn basis-full border border-white/60 px-3 hover:bg-white/15 sm:basis-auto" :disabled="saving" @click="confirming ? remove() : (confirming = true)">{{ confirming ? 'Wirklich löschen' : 'Löschen' }}</button>
                 </div>
             </div>
         </Lightbox>
