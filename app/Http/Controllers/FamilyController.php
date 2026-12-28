@@ -28,9 +28,9 @@ class FamilyController extends Controller
         return redirect()->route('family.feed', $members->createFamily($request->user(), $data['name']));
     }
 
-    public function settings(CurrentFamily $current): Response
+    public function settings(Request $request, CurrentFamily $current): Response
     {
-        $invitations = $current->isAdmin()
+        $invitations = $request->user()->can('invite', $current->family)
             ? $current->family->invitations()->open()->latest('id')->get()
                 ->map(fn ($invitation) => [
                     'id' => $invitation->id,

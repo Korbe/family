@@ -27,8 +27,16 @@ final class CurrentFamily
 
     public function hasMember(int $userId): bool
     {
-        $this->memberIds ??= $this->family->memberships()->pluck('user_id')->flip();
+        return $this->memberIds()->has($userId);
+    }
 
-        return $this->memberIds->has($userId);
+    public function memberCount(): int
+    {
+        return $this->memberIds()->count();
+    }
+
+    private function memberIds(): Collection
+    {
+        return $this->memberIds ??= $this->family->memberships()->pluck('user_id')->flip();
     }
 }

@@ -46,7 +46,7 @@ class InvitationController extends Controller
 
     public function store(Request $request, CurrentFamily $current): RedirectResponse
     {
-        Gate::authorize('manage', $current->family);
+        Gate::authorize('invite', $current->family);
         $data = $request->validate(['email' => ['nullable', 'email', 'max:255']]);
 
         [, $token] = $this->members->invite($current->family, $request->user(), $data['email'] ?? null);
@@ -63,7 +63,7 @@ class InvitationController extends Controller
 
     public function destroy(CurrentFamily $current, Family $family, int $invitation): RedirectResponse
     {
-        Gate::authorize('manage', $current->family);
+        Gate::authorize('invite', $current->family);
         $current->family->invitations()->findOrFail($invitation)->delete();
 
         return back()->with('status', 'Einladung zurückgezogen.');

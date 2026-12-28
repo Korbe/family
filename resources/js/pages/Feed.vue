@@ -5,8 +5,8 @@ import { eventStart, eventTime, relativeDay } from '@/lib/dates';
 import { useInstall } from '@/lib/install';
 import { usePush } from '@/lib/push';
 import type { CalendarEvent, Completion, Timeline } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Bell, CalendarDays, UserRound, X } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Bell, CalendarDays, Mail, UserRound, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{ timeline: Timeline; upcoming: CalendarEvent[]; completion: Completion }>();
@@ -14,9 +14,16 @@ const props = defineProps<{ timeline: Timeline; upcoming: CalendarEvent[]; compl
 const page = usePage();
 const base = computed(() => `/familie/${page.props.family!.id}`);
 
-// Nach dem Schließen kommt der Banner erst nach einer Woche wieder.
-const INSTALL_DISMISSED = 'installieren-geschlossen-am';
+// Nach dem Schließen kommen diese Hinweise erst nach einer Woche wieder.
 const WEEK = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_DISMISSED = `email-hinweis-geschlossen-am-${page.props.auth!.id}`;
+const emailDismissed = ref(Date.now() - Number(localStorage.getItem(EMAIL_DISMISSED)) < WEEK);
+function dismissEmail() {
+    emailDismissed.value = true;
+    localStorage.setItem(EMAIL_DISMISSED, String(Date.now()));
+}
+
+const INSTALL_DISMISSED = 'installieren-geschlossen-am';
 const { canInstall } = useInstall();
 const installDismissed = ref(Date.now() - Number(localStorage.getItem(INSTALL_DISMISSED)) < WEEK);
 function dismissInstall() {
@@ -54,7 +61,16 @@ function dismissProfile() {
                 </Link>
             </div>
             <!-- Immer nur ein Hinweis auf einmal -->
-            <InstallBanner v-if="canInstall && !installDismissed" @close="dismissInstall" />
+            <div v-if="!page.props.auth!.email_confirmed && !emailDismissed" class="flex items-center gap-3 border-b border-line bg-surface py-1.5 pr-1 pl-4 text-sm">
+                <Mail class="size-5 shrink-0 text-accent" aria-hidden="true" />
+                <Link href="/konto" class="mr-auto flex min-h-11 min-w-0 flex-col justify-center hover:underline">
+                    <span class="font-semibold">E-Mail bestätigen</span>
+                    <span class="truncate text-muted">{{ page.props.auth!.email }}</span>
+                </Link>
+                <button type="button" class="min-h-11 shrink-0 px-2 font-semibold text-accent hover:underline" @click="router.post('/konto/email-bestaetigen', {}, { preserveScroll: true, preserveState: true })">Link senden</button>
+                <button type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-canvas" aria-label="Hinweis schließen" @click="dismissEmail"><X class="size-4" aria-hidden="true" /></button>
+            </div>
+            <InstallBanner v-else-if="canInstall && !installDismissed" @close="dismissInstall" />
             <div v-else-if="state === 'off' && !dismissed" class="flex items-center gap-3 border-b border-line bg-surface py-1.5 pr-1 pl-4 text-sm">
                 <Bell class="size-5 shrink-0 text-accent" aria-hidden="true" />
                 <p class="mr-auto">Sofort erfahren, wenn jemand schreibt?</p>
@@ -74,7 +90,7 @@ function dismissProfile() {
             <div class="my-auto px-4 py-10 text-center">
                 <p class="font-display text-2xl font-bold">Hier beginnt euer Gespräch</p>
                 <p class="mt-2 text-muted">Schreib die erste Nachricht oder teile ein Foto.</p>
-                <Link v-if="page.props.family!.is_admin" :href="`${base}/einstellungen`" class="btn btn-quiet mt-5">Familie einladen</Link>
+                <Link v-if="page.props.family!.can_invite" :href="`${base}/einstellungen`" class="btn btn-quiet mt-5">Familie einladen</Link>
             </div>
         </template>
     </ChatThread>

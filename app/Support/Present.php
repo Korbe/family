@@ -49,6 +49,8 @@ final class Present
 
         return self::identity($user) + [
             'avatar' => $avatar ? route('account.avatar', ['v' => $avatar->id], false) : null,
+            'email' => $user->email,
+            'email_confirmed' => $user->hasVerifiedEmail(),
         ];
     }
 
@@ -72,15 +74,17 @@ final class Present
                 'family' => $current->family, 'media' => $media->id, 'size' => $size,
             ], false);
             $gif = (bool) $media->getCustomProperty('gif');
+            $video = (bool) $media->getCustomProperty('video');
 
             return [
                 'id' => $media->id,
                 'url' => $url('original'),
                 // Die Vorschau eines GIFs wäre ein Standbild.
-                'thumb' => $gif ? $url('original') : $url('thumb'),
+                'thumb' => $gif || $video ? $url('original') : $url('thumb'),
                 'width' => (int) $media->getCustomProperty('width', 1),
                 'height' => (int) $media->getCustomProperty('height', 1),
                 'gif' => $gif,
+                'video' => $video,
             ];
         })->values()->all();
     }
@@ -92,9 +96,11 @@ final class Present
             'kind' => 'message',
             'id' => $message->id,
             'body' => $message->body,
-            'photos' => self::photos($message, $current),
+            'photos' => $message->view_once ? [] : self::photos($message, $current),
+            'once' => self::once($message, $current),
             'author' => self::person($message->user, $current),
             'created_at' => $message->created_at->toIso8601String(),
+            'edited_at' => $message->edited_at?->toIso8601String(),
             'likes' => (int) $message->likes_count,
             'liked' => (bool) $message->liked,
         ];
@@ -107,10 +113,48 @@ final class Present
             'kind' => 'message',
             'id' => $message->id,
             'body' => $message->body,
-            'photos' => self::photos($message, $current),
+            'photos' => $message->view_once ? [] : self::photos($message, $current),
+            'once' => self::once($message, $current),
             'author' => self::person($message->user, $current),
             'created_at' => $message->created_at->toIso8601String(),
+            'edited_at' => $message->edited_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Stand von „Einmal ansehen“, ohne Adressen der Dateien. Wer schon geschaut hat, erfährt nur die Person, die es geschickt hat.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function once(FeedMessage|PrivateMessage $message, CurrentFamily $current): ?array
+    {
+        if (! $message->view_once) {
+            return null;
+        }
+
+        $label = $message->mediaLabel();
+        $viewer = $current->membership->user_id;
+
+        if ($message->user_id === $viewer) {
+            $seen = $message->views->count();
+            $of = $message instanceof FeedMessage ? $current->memberCount() - 1 : 1;
+
+            return ['state' => 'own', 'label' => $label, 'seen' => $seen, 'of' => max($seen, $of)];
+        }
+
+        return ['label' => $label, 'state' => match (true) {
+            $message->views->contains('user_id', $viewer) => 'seen',
+            $label === null => 'gone',
+            default => 'new',
+        }];
+    }
+
+    /** Für die laufende Abfrage offener Verläufe: den Text nur, wenn er geändert wurde. @return array<string, mixed> */
+    public static function recentMessage(FeedMessage|PrivateMessage $message, CurrentFamily $current): array
+    {
+        return ['id' => $message->id] + ($message->view_once ? ['once' => self::once($message, $current)] : []) + ($message->edited_at === null ? [] : [
+            'body' => $message->body, 'edited_at' => $message->edited_at->toIso8601String(),
+        ]);
     }
 
     /** @return array<string, mixed> */

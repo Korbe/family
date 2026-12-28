@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMessageRequest;
+use App\Http\Requests\UpdateMessageRequest;
 use App\Models\Family;
 use App\Models\PrivateConversation;
 use App\Models\PrivateMessage;
 use App\Models\User;
 use App\Notifications\PrivateMessageReceived;
 use App\Services\ChatOverview;
+use App\Services\OneTimeMedia;
 use App\Services\PhotoStore;
 use App\Services\PrivateChats;
 use App\Support\CurrentFamily;
@@ -25,6 +27,9 @@ use Inertia\Response;
 class ChatController extends Controller
 {
     private const PAGE_SIZE = 40;
+
+    /** Auch in resources/js/lib/thread.ts */
+    private const RECENT = 50;
 
     public function __construct(private readonly ChatOverview $overview) {}
 
@@ -74,7 +79,7 @@ class ChatController extends Controller
         $this->ensureVisible($conversation);
         $data = $request->validate(['after' => ['required', 'integer', 'min:0']]);
 
-        $messages = $conversation->messages()->with(['media', 'user.palette', 'user.media'])
+        $messages = $conversation->messages()->with(['media', 'views', 'user.palette', 'user.media'])
             ->where(fn ($query) => $query
                 ->where('id', '>', $data['after'])
                 ->orWhere('created_at', '>=', now()->subMinute()))
@@ -82,6 +87,9 @@ class ChatController extends Controller
 
         return response()->json([
             'items' => $messages->map(fn (PrivateMessage $message) => Present::privateMessage($message, $current)),
+            'recent' => $conversation->messages()->orderByDesc('id')->limit(self::RECENT)
+                ->with(['media', 'views'])->get(['id', 'user_id', 'body', 'view_once', 'edited_at'])
+                ->map(fn (PrivateMessage $message) => Present::recentMessage($message, $current)),
             'unread' => $this->overview->unreadCounts($current, $request->user()),
         ]);
     }
@@ -95,7 +103,7 @@ class ChatController extends Controller
         $message = $photos->createWithPhotos($request->file('photos', []), function () use ($conversation, $user, $request) {
             $conversation->update(['last_message_at' => now()]);
 
-            return $conversation->messages()->create(['user_id' => $user->id, 'body' => $request->validated('body')]);
+            return $conversation->messages()->create(['user_id' => $user->id, ...$request->message()]);
         });
 
         $family->members()
@@ -107,8 +115,46 @@ class ChatController extends Controller
             ->each(fn (User $member) => $member->notify(new PrivateMessageReceived($conversation, $family, $user->first_name)));
 
         return response()->json(
-            Present::privateMessage($message->load(['media', 'user.palette', 'user.media']), $current), 201,
+            Present::privateMessage($message->load(['media', 'views', 'user.palette', 'user.media']), $current), 201,
         );
+    }
+
+    public function update(UpdateMessageRequest $request, CurrentFamily $current, Family $family, PrivateConversation $conversation, PrivateMessage $message): JsonResponse
+    {
+        $this->ensureVisible($conversation);
+        Gate::authorize('update', $message);
+        $request->apply($message);
+
+        return response()->json(Present::privateMessage($message->load(['media', 'views', 'user.palette', 'user.media']), $current));
+    }
+
+    public function destroy(Family $family, PrivateConversation $conversation, PrivateMessage $message): JsonResponse
+    {
+        $this->ensureVisible($conversation);
+        Gate::authorize('delete', $message);
+        // Fotos gehen mit.
+        $message->delete();
+        // Ein leerer Chat verschwindet aus der Liste.
+        $conversation->update(['last_message_at' => $conversation->messages()->max('created_at')]);
+
+        return response()->json(['deleted' => $message->id]);
+    }
+
+    /** Liefert die Adressen genau einmal. */
+    public function reveal(Request $request, CurrentFamily $current, Family $family, PrivateConversation $conversation, PrivateMessage $message, OneTimeMedia $once): JsonResponse
+    {
+        $this->ensureVisible($conversation);
+        $once->open($message, $request->user());
+
+        return response()->json(['photos' => Present::photos($message, $current)]);
+    }
+
+    public function hide(Request $request, CurrentFamily $current, Family $family, PrivateConversation $conversation, PrivateMessage $message, OneTimeMedia $once): JsonResponse
+    {
+        $this->ensureVisible($conversation);
+        $once->close($message, $request->user());
+
+        return response()->json(status: 204);
     }
 
     public function read(Request $request, CurrentFamily $current, Family $family, PrivateConversation $conversation): JsonResponse
@@ -131,7 +177,7 @@ class ChatController extends Controller
     /** @return array<string, mixed> */
     private function page(PrivateConversation $conversation, CurrentFamily $current, ?int $before = null): array
     {
-        $rows = $conversation->messages()->with(['media', 'user.palette', 'user.media'])
+        $rows = $conversation->messages()->with(['media', 'views', 'user.palette', 'user.media'])
             ->when($before, fn ($query) => $query->where('id', '<', $before))
             ->orderByDesc('id')->limit(self::PAGE_SIZE + 1)->get();
 
@@ -158,8 +204,7 @@ class ChatController extends Controller
         $conversations = $current->family->conversations()
             ->whereNotNull('last_message_at')
             ->whereHas('participants', fn ($query) => $query->whereKey($user->id))
-            ->with(['participants.palette', 'participants.media', 'latestMessage'])
-            ->withExists(['latestMessage as latest_has_media' => fn ($query) => $query->whereHas('media')])
+            ->with(['participants.palette', 'participants.media', 'latestMessage.media'])
             ->orderByDesc('last_message_at')->get();
 
         return [
@@ -172,9 +217,11 @@ class ChatController extends Controller
                     'other' => $other ? Present::person($other, $current) : null,
                     'preview' => $latest ? [
                         'mine' => $latest->user_id === $user->id,
-                        'text' => $latest->body !== null
-                            ? Str::limit($latest->body, 80)
-                            : ($conversation->latest_has_media ? 'Foto' : ''),
+                        'text' => match (true) {
+                            $latest->body !== null => Str::limit($latest->body, 80),
+                            $latest->view_once => 'Einmal ansehen',
+                            default => $latest->mediaLabel() ?? '',
+                        },
                     ] : null,
                     'last_message_at' => $conversation->last_message_at->toIso8601String(),
                     'unread' => $unread[$conversation->id] ?? 0,

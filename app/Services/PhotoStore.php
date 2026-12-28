@@ -10,7 +10,7 @@ use Spatie\MediaLibrary\HasMedia;
 
 class PhotoStore
 {
-    public function __construct(private readonly PhotoSanitizer $sanitizer) {}
+    public function __construct(private readonly PhotoSanitizer $sanitizer, private readonly VideoSanitizer $videos) {}
 
     /**
      * Verarbeitet die Bilder zuerst und legt Datensatz und Medien danach gemeinsam an.
@@ -28,7 +28,10 @@ class PhotoStore
 
         try {
             foreach ($files as $file) {
-                $prepared[] = $this->sanitizer->sanitize($file, $square);
+                // Ob Videos erlaubt sind, entscheidet die Prüfung der Anfrage.
+                $prepared[] = $square === null && VideoSanitizer::isVideo($file)
+                    ? $this->videos->sanitize($file)
+                    : $this->sanitizer->sanitize($file, $square);
             }
 
             return DB::transaction(function () use ($prepared, $create, $collection) {
@@ -43,6 +46,7 @@ class PhotoStore
                             'width' => $photo['width'],
                             'height' => $photo['height'],
                             'gif' => $photo['gif'],
+                            'video' => $photo['video'] ?? false,
                         ])
                         ->toMediaCollection($collection);
                 }

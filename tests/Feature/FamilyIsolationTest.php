@@ -41,10 +41,11 @@ class FamilyIsolationTest extends TestCase
         $event = $this->b->events()->create(['created_by' => $this->carl->id, 'title' => 'x', 'starts_at' => now(), 'ends_at' => now()]);
         $photo = $this->b->photos()->create(['user_id' => $this->carl->id]);
         $chat = $this->chat($this->b, $this->ben, $this->carl);
+        $private = $chat->messages()->create(['user_id' => $this->carl->id, 'body' => 'geheim']);
         $album = $this->b->albums()->create(['name' => 'x', 'created_by' => $this->carl->id]);
         $parameters = [
             'family' => $this->b->ulid, 'feedMessage' => $message->id, 'event' => $event->id, 'photo' => $photo->id, 'album' => $album->id,
-            'conversation' => $chat->id, 'member' => $this->carl->id, 'media' => 1, 'size' => 'thumb', 'invitation' => 1,
+            'conversation' => $chat->id, 'message' => $private->id, 'member' => $this->carl->id, 'media' => 1, 'size' => 'thumb', 'invitation' => 1,
         ];
         $checked = 0;
 
@@ -80,6 +81,7 @@ class FamilyIsolationTest extends TestCase
         // Ben ist in beiden Familien. Trotzdem darf Familie A nichts aus B ausliefern.
         $this->actingAs($this->ben);
         $this->putJson($this->url($this->a, "feed/{$message->id}/like"))->assertNotFound();
+        $this->putJson($this->url($this->a, "feed/{$message->id}"), ['body' => 'x'])->assertNotFound();
         $this->deleteJson($this->url($this->a, "kalender/{$event->id}"))->assertNotFound();
         $this->deleteJson($this->url($this->a, "galerie/{$photo->id}"))->assertNotFound();
         $this->get($this->url($this->a, "galerie/alben/{$album->id}"))->assertNotFound();
@@ -164,13 +166,20 @@ class FamilyIsolationTest extends TestCase
         );
     }
 
-    public function test_admin_withdraws_only_invitations_of_the_own_family(): void
+    public function test_only_the_super_admin_invites_and_withdraws_in_the_own_family(): void
     {
         $founder = fn (Family $family) => $family->memberships()->where('role', 'admin')->firstOrFail()->user;
         $admin = $founder($this->a);
         [$own] = app(FamilyMembers::class)->invite($this->a, $admin, 'mia@example.test');
         [$foreign] = app(FamilyMembers::class)->invite($this->b, $founder($this->b), null);
 
+        // Verwalten allein reicht nicht, einladen darf nur der Super-Admin.
+        $this->actingAs($admin)->post($this->url($this->a, 'einladungen'))->assertForbidden();
+        $this->delete($this->url($this->a, "einladungen/{$own->id}"))->assertForbidden();
+        $this->get($this->url($this->a, 'einstellungen'))->assertInertia(fn (Page $page) => $page->has('invitations', 0)->where('family.can_invite', false));
+
+        $admin->forceFill(['is_super_admin' => true])->save();
+        $this->get($this->url($this->a, 'einstellungen'))->assertInertia(fn (Page $page) => $page->has('invitations', 1)->where('family.can_invite', true));
         $this->actingAs($admin)->delete($this->url($this->a, "einladungen/{$foreign->id}"))->assertNotFound();
         $this->assertModelExists($foreign);
         $this->delete($this->url($this->a, "einladungen/{$own->id}"))->assertRedirect()->assertSessionHasNoErrors();

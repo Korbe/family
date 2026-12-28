@@ -20,6 +20,17 @@ export interface Photo {
     width: number;
     height: number;
     gif: boolean;
+    video: boolean;
+}
+
+/** Foto oder Video zum einmal Ansehen. Die Adressen gibt es erst beim Öffnen. */
+export interface Once {
+    state: 'new' | 'seen' | 'gone' | 'own';
+    /** null, sobald die Dateien gelöscht sind */
+    label: string | null;
+    /** Nur für die Person, die es geschickt hat */
+    seen?: number;
+    of?: number;
 }
 
 export interface Message {
@@ -29,6 +40,9 @@ export interface Message {
     photos: Photo[];
     author: Person;
     created_at: string;
+    once: Once | null;
+    /** Zeitpunkt der letzten Änderung am Text */
+    edited_at: string | null;
     /** Nur im Familien-Feed vorhanden, private Chats kennen keine Likes. */
     likes?: number;
     liked?: boolean;
@@ -124,9 +138,10 @@ export interface PaletteChoice {
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
-            auth: (Person & { can_create_families: boolean; new_reports: number | null }) | null;
+            auth: (Person & { email: string; email_confirmed: boolean; can_create_families: boolean; new_reports: number | null }) | null;
             families: { id: string; name: string }[];
-            family: { id: string; name: string; is_admin: boolean; colors: string[]; unread: Unread } | null;
+            video_mb: number;
+            family: { id: string; name: string; is_admin: boolean; can_invite: boolean; colors: string[]; unread: Unread } | null;
             flash: { status: string | null; invite_link: string | null };
             push_key: string | null;
         };

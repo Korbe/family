@@ -15,7 +15,7 @@ const base = computed(() => `/familie/${page.props.family!.id}`);
     <div class="mx-auto max-w-3xl p-3 sm:p-6">
         <div class="mb-4 flex items-center justify-between gap-3 px-1">
             <h1 class="text-2xl font-bold sm:text-3xl">Mitglieder</h1>
-            <Link v-if="page.props.family!.is_admin" :href="`${base}/einstellungen`" class="btn btn-primary"><UserPlus class="size-5" aria-hidden="true" /> Einladen</Link>
+            <Link v-if="page.props.family!.can_invite" :href="`${base}/einstellungen`" class="btn btn-primary"><UserPlus class="size-5" aria-hidden="true" /> Einladen</Link>
         </div>
         <ul class="card divide-y divide-line py-1">
             <li v-for="member in members" :key="member.id">

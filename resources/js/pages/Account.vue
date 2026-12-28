@@ -95,6 +95,10 @@ async function logout() {
                 <Field v-model="profile.first_name" label="Vorname" autocomplete="given-name" required :error="profile.errors.first_name" />
                 <Field v-model="profile.last_name" label="Nachname" autocomplete="family-name" required :error="profile.errors.last_name" />
                 <Field v-model="profile.email" class="sm:col-span-2" label="E-Mail" type="email" autocomplete="email" required :error="profile.errors.email" />
+                <p v-if="!me.email_confirmed && profile.email.toLowerCase() === props.profile.email" class="-mt-2 text-sm sm:col-span-2">
+                    Noch nicht bestätigt.
+                    <button type="button" class="min-h-11 font-semibold text-accent hover:underline" @click="router.post('/konto/email-bestaetigen', {}, keep)">Link senden</button>
+                </p>
                 <Field v-if="profile.email.toLowerCase() !== props.profile.email" v-model="profile.current_password" label="Aktuelles Passwort" type="password" autocomplete="current-password" hint="Zur Sicherheit beim Ändern der E-Mail" :error="profile.errors.current_password" />
                 <Field v-model="profile.birth_date" label="Geburtsdatum" type="date" autocomplete="bday" required :error="profile.errors.birth_date" />
                 <div id="schritt-phone"><Field v-model="profile.phone" label="Telefon (freiwillig)" type="tel" autocomplete="tel" :error="profile.errors.phone" /></div>

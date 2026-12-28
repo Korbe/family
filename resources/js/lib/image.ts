@@ -2,12 +2,14 @@ const MAX_EDGE = 2560;
 
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
 
+export const VIDEO_TYPES = 'video/mp4,video/quicktime';
+
 /**
  * Verkleinert Fotos vor dem Hochladen. Spart Datenvolumen und entfernt den Aufnahmeort
  * schon am Gerät. Der Server kodiert trotzdem noch einmal neu.
  */
 export async function shrinkPhoto(file: File): Promise<File> {
-    if (file.type === 'image/gif') {
+    if (file.type === 'image/gif' || file.type.startsWith('video/')) {
         return file;
     }
 

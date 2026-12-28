@@ -4,7 +4,7 @@
 
 - PHP ab 8.3 mit `bcmath`, `curl`, `exif`, `fileinfo`, `gd` (JPEG und WebP), `intl`, `mbstring`, `openssl`, `pdo_mysql`
 - MySQL 8, Webserver mit Wurzelverzeichnis `public/`, gültiges HTTPS-Zertifikat
-- PHP-Limits: `upload_max_filesize` mindestens 20M, `post_max_size` mindestens 125M, `memory_limit` mindestens 256M (für Bildbearbeitung hebt die App es auf 768M an)
+- PHP-Limits: `upload_max_filesize` mindestens 100M (für Videos, bei weniger sinkt die Grenze in der App mit), `post_max_size` mindestens 125M, bei nginx `client_max_body_size 125m`, `memory_limit` mindestens 256M (für Bildbearbeitung hebt die App es auf 768M an)
 - Node nur zum Bauen
 
 ## Einmalig in der Produktions-`.env`
@@ -16,7 +16,7 @@
 | `APP_URL` | `https://…` |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `DB_*` | Eigener Datenbankbenutzer mit Passwort, nicht `root` |
-| `MAIL_*` | SMTP-Zugang, sonst kommen Einladungen und Passwort-Links nicht an |
+| `MAIL_*` | SMTP-Zugang, sonst kommen Einladungen, Bestätigungs- und Passwort-Links nicht an |
 | `VAPID_SUBJECT` und Schlüssel | Erst `php artisan config:clear`, dann einmal `php artisan webpush:vapid`, danach nie ändern, sonst verlieren alle Geräte ihr Push. Ohne `config:clear` können zwei Schlüssel aneinanderhängen |
 | `LOG_STACK`, `LOG_LEVEL` | `daily`, `warning` |
 | `TRUSTED_PROXIES` | Nur hinter einem Reverse Proxy: dessen Adresse |
@@ -38,7 +38,7 @@ php artisan up
 
 ## Dauerhaft laufende Prozesse
 
-Scheduler als Cronjob, täglich um 8 Uhr für Geburtstags-Hinweise:
+Scheduler als Cronjob, täglich um 8 Uhr für Geburtstags-Hinweise und alle fünf Minuten zum Löschen angesehener Fotos und Videos:
 
 ```cron
 * * * * * cd /pfad/zur/app && php artisan schedule:run >> /dev/null 2>&1
@@ -59,7 +59,7 @@ Ohne Worker funktioniert die App, aber es kommen keine Push-Nachrichten und E-Ma
 
 ## Backups
 
-Täglich gemeinsam sichern, verschlüsselt und außerhalb des Servers: die Datenbank (`mysqldump --single-transaction`) und `storage/app/private/media`. Einmal die Wiederherstellung ausprobieren. Gelöschte Konten bleiben in Backups, bis diese ablaufen, deshalb eine Aufbewahrungsfrist festlegen (zum Beispiel 30 Tage).
+Täglich gemeinsam sichern, verschlüsselt und außerhalb des Servers: die Datenbank (`mysqldump --single-transaction`) und `storage/app/private/media`. Einmal die Wiederherstellung ausprobieren. Gelöschte Konten bleiben in Backups, bis diese ablaufen, ebenso Fotos und Videos zum einmal Ansehen, falls gerade dann gesichert wurde, deshalb eine Aufbewahrungsfrist festlegen (zum Beispiel 30 Tage).
 
 ## Überwachung
 

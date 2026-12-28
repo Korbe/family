@@ -18,6 +18,7 @@ class UserFactory extends Factory
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
+            'email_verified_at' => now(),
             'password' => self::$password ??= bcrypt('test-passwort'),
             'last_family_id' => null,
             'remember_token' => null,
@@ -44,6 +45,6 @@ class UserFactory extends Factory
     /** Frisch registriert: noch kein Passwort, kein Profil. */
     public function registered(): static
     {
-        return $this->state(['password' => null, 'onboarding_completed_at' => null]);
+        return $this->state(['password' => null, 'email_verified_at' => null, 'onboarding_completed_at' => null]);
     }
 }

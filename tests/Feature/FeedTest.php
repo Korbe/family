@@ -139,7 +139,6 @@ class FeedTest extends TestCase
         $files = [
             UploadedFile::fake()->createWithContent('bild.jpg', '<?php system("id");'),
             UploadedFile::fake()->createWithContent('bild.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-            UploadedFile::fake()->create('film.mp4', 10, 'video/mp4'),
         ];
         foreach ($files as $file) {
             $this->postJson($url, ['photos' => [$file]])->assertUnprocessable();
@@ -156,7 +155,7 @@ class FeedTest extends TestCase
         $this->putJson($url)->assertJson(['likes' => 1, 'liked' => true]);
         $this->putJson($url)->assertJson(['likes' => 1, 'liked' => true]);
         $this->actingAs($this->anna)->getJson($this->url($this->family, 'feed/neu?after=0&after_notice=0'))
-            ->assertJsonPath('likes.0', ['id' => $message->id, 'likes' => 1, 'liked' => false]);
+            ->assertJsonPath('recent.0', ['id' => $message->id, 'likes' => 1, 'liked' => false]);
         $this->actingAs($this->ben)->deleteJson($url)->assertJson(['likes' => 0, 'liked' => false]);
     }
 
@@ -254,8 +253,30 @@ class FeedTest extends TestCase
         $this->assertDatabaseCount('feed_likes', 0);
         $this->assertSame([], Storage::disk('media')->allFiles());
         // Daran erkennen offene Feeds anderer, dass die Nachricht weg ist.
-        $present = $this->actingAs($this->anna)->getJson("{$url}/neu?after={$kept->id}&after_notice=0")->assertOk()->json('likes');
+        $present = $this->actingAs($this->anna)->getJson("{$url}/neu?after={$kept->id}&after_notice=0")->assertOk()->json('recent');
         $this->assertSame([$kept->id], array_column($present, 'id'));
+    }
+
+    public function test_only_the_author_edits_a_message_and_others_see_the_change(): void
+    {
+        $url = $this->url($this->family, 'feed');
+        $message = $this->message($this->ben, 'Treffen um 8');
+        $this->actingAs($this->anna)->putJson("{$url}/{$message->id}", ['body' => 'x'])->assertForbidden();
+
+        $this->actingAs($this->ben)->putJson("{$url}/{$message->id}", ['body' => 'Treffen um 9'])->assertOk()
+            ->assertJsonPath('body', 'Treffen um 9')->assertJsonPath('edited_at', fn ($at) => $at !== null);
+        $this->putJson("{$url}/{$message->id}", ['body' => ''])->assertJsonValidationErrors('body');
+        $this->putJson("{$url}/{$message->id}", ['body' => str_repeat('x', 4001)])->assertJsonValidationErrors('body');
+
+        // Offene Feeds anderer bekommen den neuen Text mit der nächsten Abfrage.
+        $this->actingAs($this->anna)->getJson("{$url}/neu?after={$message->id}&after_notice=0")->assertJsonPath('recent.0.body', 'Treffen um 9');
+    }
+
+    public function test_a_photo_message_may_lose_its_text(): void
+    {
+        $url = $this->url($this->family, 'feed');
+        $id = $this->actingAs($this->ben)->postJson($url, ['body' => 'Text', 'photos' => [UploadedFile::fake()->image('a.jpg', 40, 40)]])->json('id');
+        $this->putJson("{$url}/{$id}", ['body' => ''])->assertOk()->assertJsonPath('body', null)->assertJsonCount(1, 'photos');
     }
 
     public function test_joining_is_announced_to_everyone_and_forgotten_with_the_account(): void

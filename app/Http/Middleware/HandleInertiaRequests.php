@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\User;
 use App\Services\ChatOverview;
 use App\Support\CurrentFamily;
+use App\Support\PhotoRules;
 use App\Support\Present;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 },
                 'invite_link' => $request->session()->get('invite_link'),
             ],
+            'video_mb' => PhotoRules::videoMegabytes(),
             'push_key' => config('webpush.vapid.public_key') ?: null,
         ];
     }
@@ -69,6 +71,7 @@ class HandleInertiaRequests extends Middleware
             'id' => $current->family->ulid,
             'name' => $current->family->name,
             'is_admin' => $current->isAdmin(),
+            'can_invite' => $user->can('invite', $current->family),
             // Farbband in der Kopfzeile: eine Farbe je Mitglied.
             'colors' => $current->family->members()->with('palette')->orderByPivot('created_at')->get()
                 ->map(fn (User $member) => Present::palette($member)['bubble']),

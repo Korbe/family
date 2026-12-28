@@ -24,7 +24,9 @@ const missed = ref(false);
 const actionError = ref('');
 const selected = ref<number | null>(null);
 const deleting = ref(false);
-const lightbox = ref<{ photos: Photo[]; index: number } | null>(null);
+const editing = ref<Message | null>(null);
+const lightbox = ref<{ photos: Photo[]; index: number; once?: Message } | null>(null);
+let revealing = false;
 
 interface Row {
     key: string;
@@ -103,12 +105,40 @@ async function like(message: Message) {
     await thread.toggleLike(message).catch((error) => (actionError.value = error.message));
 }
 
+async function reveal(message: Message) {
+    if (revealing) return;
+    revealing = true;
+    actionError.value = '';
+    try {
+        lightbox.value = { photos: await thread.reveal(message), index: 0, once: message };
+    } catch (error) {
+        actionError.value = (error as Error).message;
+    } finally {
+        revealing = false;
+    }
+}
+function closeLightbox() {
+    const message = lightbox.value?.once;
+    lightbox.value = null;
+    if (message) thread.hide(message);
+}
+
+function startEdit(message: Message) {
+    selected.value = null;
+    editing.value = message;
+}
+async function saveEdit(body: string) {
+    await thread.edit(editing.value!, body);
+    editing.value = null;
+}
+
 async function remove(message: Message) {
     actionError.value = '';
     deleting.value = true;
     try {
         await thread.remove(message);
         selected.value = null;
+        if (editing.value?.id === message.id) editing.value = null;
         scroller.value?.focus({ preventScroll: true });
     } catch (error) {
         actionError.value = (error as Error).message;
@@ -153,12 +183,15 @@ onBeforeUnmount(() => {
                             :first="row.first"
                             :last="row.last"
                             :likeable="feed"
-                            :deletable="feed && row.item.author.id === meId"
+                            :deletable="row.item.author.id === meId"
+                            :editable="canSend"
                             :selected="selected === row.item.id"
                             :deleting="deleting"
                             @select="selected = $event ? row.item.id : null"
+                            @edit="startEdit(row.item as Message)"
                             @remove="remove(row.item as Message)"
                             @like="like(row.item as Message)"
+                            @reveal="reveal(row.item as Message)"
                             @photo="lightbox = { photos: (row.item as Message).photos, index: $event }"
                         />
                         <p v-else-if="row.item.shared" class="mx-auto my-3 flex max-w-md items-center gap-2 rounded-full bg-surface px-4 py-1.5 text-center text-sm text-muted">
@@ -178,9 +211,9 @@ onBeforeUnmount(() => {
         <p v-if="offline || actionError" class="bg-ink px-4 py-1.5 text-center text-sm text-white" role="status">
             {{ actionError || 'Keine Verbindung. Neue Nachrichten erscheinen, sobald du wieder online bist.' }}
         </p>
-        <Composer v-if="canSend" :send="thread.send" :placeholder="placeholder" :draft="draft" />
+        <Composer v-if="canSend" :send="thread.send" :placeholder="placeholder" :draft="draft" :editing="editing" :save="saveEdit" @cancel="editing = null" />
         <p v-else class="border-t border-line bg-surface px-4 py-4 text-center text-sm text-muted">Diese Person ist nicht mehr in der Familie. Du kannst den Verlauf weiter lesen.</p>
 
-        <Lightbox v-if="lightbox" v-model="lightbox.index" :photos="lightbox.photos" @close="lightbox = null" />
+        <Lightbox v-if="lightbox" v-model="lightbox.index" :photos="lightbox.photos" :once="!!lightbox.once" @close="closeLightbox" />
     </div>
 </template>

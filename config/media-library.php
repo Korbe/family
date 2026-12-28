@@ -49,7 +49,7 @@ return [
      * The maximum file size of an item in bytes.
      * Adding a larger file will result in an exception.
      */
-    'max_file_size' => 1024 * 1024 * 20, // 20 MB
+    'max_file_size' => 1024 * 1024 * 100, // Videos, für Fotos gilt family.uploads
 
     /*
      * Uploads whose file name contains any of these extensions will be rejected.

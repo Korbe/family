@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Notifications\ConfirmEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,7 +20,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[Fillable(['first_name', 'last_name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements HasMedia
+class User extends Authenticatable implements HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, InteractsWithMedia, Notifiable;
@@ -40,6 +42,12 @@ class User extends Authenticatable implements HasMedia
     protected function name(): Attribute
     {
         return Attribute::get(fn (): string => trim("{$this->first_name} {$this->last_name}"));
+    }
+
+    /** Laravel ruft das nach der Registrierung selbst auf. */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new ConfirmEmail);
     }
 
     public function registerMediaCollections(): void

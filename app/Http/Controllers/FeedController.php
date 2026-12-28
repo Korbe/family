@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMessageRequest;
+use App\Http\Requests\UpdateMessageRequest;
 use App\Models\Family;
 use App\Models\FeedMessage;
 use App\Models\User;
 use App\Notifications\FeedMessagePosted;
 use App\Services\ChatOverview;
+use App\Services\OneTimeMedia;
 use App\Services\PhotoStore;
 use App\Support\CurrentFamily;
 use App\Support\Present;
@@ -71,8 +73,8 @@ class FeedController extends Controller
             'items' => $messages->map(fn (FeedMessage $message) => Present::feedMessage($message, $current))
                 ->concat($this->notices($current, $user)->where('id', '>', $data['after_notice'])->get()
                     ->map(fn ($notice) => Present::notice($notice))),
-            // Zugleich die Liste der noch vorhandenen Nachrichten: Was fehlt, wurde gelöscht.
-            'likes' => $this->messagesLikes($current, $user, $recentIds),
+            // Die noch vorhandenen Nachrichten: Was fehlt, wurde gelöscht. Geänderte bringen ihren Text mit.
+            'recent' => $this->recent($current, $user, $recentIds),
             'unread' => $overview->unreadCounts($current, $user),
         ]);
     }
@@ -82,7 +84,7 @@ class FeedController extends Controller
         $user = $request->user();
         $message = $photos->createWithPhotos(
             $request->file('photos', []),
-            fn () => $current->family->feedMessages()->create(['user_id' => $user->id, 'body' => $request->validated('body')]),
+            fn () => $current->family->feedMessages()->create(['user_id' => $user->id, ...$request->message()]),
         );
 
         Notification::send(
@@ -93,6 +95,21 @@ class FeedController extends Controller
         return response()->json($this->fresh($current, $user, $message->id), 201);
     }
 
+    /** Liefert die Adressen genau einmal. */
+    public function reveal(Request $request, CurrentFamily $current, Family $family, FeedMessage $feedMessage, OneTimeMedia $once): JsonResponse
+    {
+        $once->open($feedMessage, $request->user());
+
+        return response()->json(['photos' => Present::photos($feedMessage, $current)]);
+    }
+
+    public function hide(Request $request, CurrentFamily $current, Family $family, FeedMessage $feedMessage, OneTimeMedia $once): JsonResponse
+    {
+        $once->close($feedMessage, $request->user());
+
+        return response()->json(status: 204);
+    }
+
     public function read(Request $request, CurrentFamily $current): JsonResponse
     {
         $data = $request->validate(['id' => ['required', 'integer', 'min:0']]);
@@ -101,6 +118,14 @@ class FeedController extends Controller
         $current->membership->update(['last_read_feed_message_id' => $read]);
 
         return response()->json(['read' => $read]);
+    }
+
+    public function update(UpdateMessageRequest $request, CurrentFamily $current, Family $family, FeedMessage $feedMessage): JsonResponse
+    {
+        Gate::authorize('update', $feedMessage);
+        $request->apply($feedMessage);
+
+        return response()->json($this->fresh($current, $request->user(), $feedMessage->id));
     }
 
     public function destroy(CurrentFamily $current, Family $family, FeedMessage $feedMessage): JsonResponse
@@ -168,7 +193,7 @@ class FeedController extends Controller
     private function messages(CurrentFamily $current, User $user): HasMany
     {
         return $current->family->feedMessages()
-            ->with(['media', 'user.palette', 'user.media'])
+            ->with(['media', 'views', 'user.palette', 'user.media'])
             ->withCount('likes')
             ->withExists(['likes as liked' => fn ($query) => $query->where('user_id', $user->id)]);
     }
@@ -179,13 +204,14 @@ class FeedController extends Controller
         return $current->family->systemNotifications()->where('user_id', $user->id);
     }
 
-    /** @return Collection<int, array{id: int, likes: int, liked: bool}> */
-    private function messagesLikes(CurrentFamily $current, User $user, Collection $ids): Collection
+    /** @return Collection<int, array<string, mixed>> */
+    private function recent(CurrentFamily $current, User $user, Collection $ids): Collection
     {
-        return $current->family->feedMessages()->whereKey($ids)->select('id')
+        return $current->family->feedMessages()->whereKey($ids)->select(['id', 'user_id', 'body', 'view_once', 'edited_at'])->with(['media', 'views'])
             ->withCount('likes')
             ->withExists(['likes as liked' => fn ($query) => $query->where('user_id', $user->id)])
             ->get()
-            ->map(fn ($message) => ['id' => $message->id, 'likes' => (int) $message->likes_count, 'liked' => (bool) $message->liked]);
+            ->map(fn (FeedMessage $message) => Present::recentMessage($message, $current)
+                + ['likes' => (int) $message->likes_count, 'liked' => (bool) $message->liked]);
     }
 }

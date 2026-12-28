@@ -30,6 +30,7 @@ class MailTest extends TestCase
     public function test_invitation_uses_the_colors_of_the_inviter(): void
     {
         $anna = $this->personIn('#FFD84D');
+        $anna->forceFill(['is_super_admin' => true])->save();
         $family = Family::factory()->withMembers($anna)->create();
         $this->actingAs($anna)->post($this->url($family, 'einladungen'), ['email' => 'neu@example.test'])->assertSessionHasNoErrors();
 

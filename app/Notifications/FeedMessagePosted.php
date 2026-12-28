@@ -24,7 +24,11 @@ class FeedMessagePosted extends FamilyPush
 
         return filled($this->message->body)
             ? $author.': '.Str::limit($this->message->body, 120)
-            : $author.' hat ein Foto geteilt.';
+            : $author.match (true) {
+                $this->message->view_once => ' hat etwas zum einmal Ansehen geteilt.',
+                $this->message->mediaLabel() === 'Video' => ' hat ein Video geteilt.',
+                default => ' hat ein Foto geteilt.',
+            };
     }
 
     protected function url(): string

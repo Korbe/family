@@ -41,7 +41,7 @@ const sendInvite = () => invite.post(`${base.value}/einladungen`, { preserveScro
     <div class="mx-auto max-w-2xl space-y-4 p-3 sm:p-6">
         <h1 class="px-1 text-2xl font-bold sm:text-3xl">Einstellungen</h1>
 
-        <section v-if="family.is_admin" class="card">
+        <section v-if="family.can_invite" class="card">
             <h2 class="text-lg font-bold">Jemanden einladen</h2>
             <p class="mt-1 text-muted">Der Link gilt 14 Tage und für genau eine Person. Schick ihn selbst weiter oder lass ihn per E-Mail zustellen.</p>
             <form class="mt-4 space-y-4" @submit.prevent="sendInvite">

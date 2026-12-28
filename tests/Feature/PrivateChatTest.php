@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
@@ -88,5 +89,41 @@ class PrivateChatTest extends TestCase
         $this->actingAs($this->ben)->get($url)->assertInertia(fn (Page $page) => $page->where('conversation.can_send', false));
         $this->postJson($url, ['body' => 'noch da?'])->assertForbidden();
         $this->actingAs($this->carl)->get($url)->assertNotFound();
+    }
+
+    public function test_own_private_messages_can_be_edited_and_deleted(): void
+    {
+        $chat = $this->chat($this->family, $this->ben, $this->carl);
+        $url = $this->url($this->family, "chats/{$chat->id}");
+        $id = $this->actingAs($this->ben)->postJson($url, ['body' => 'Hoppla', 'photos' => [UploadedFile::fake()->image('a.jpg', 40, 40)]])->json('id');
+
+        // Weder die andere Person noch die Verwaltung.
+        $this->actingAs($this->carl)->putJson("{$url}/{$id}", ['body' => 'x'])->assertForbidden();
+        $this->deleteJson("{$url}/{$id}")->assertForbidden();
+        $this->actingAs($this->admin)->putJson("{$url}/{$id}", ['body' => 'x'])->assertNotFound();
+        $this->deleteJson("{$url}/{$id}")->assertNotFound();
+        // Richtige Nachricht, falscher Chat
+        $other = $this->chat($this->family, $this->ben, $this->admin);
+        $this->actingAs($this->ben)->deleteJson($this->url($this->family, "chats/{$other->id}/{$id}"))->assertNotFound();
+
+        $this->putJson("{$url}/{$id}", ['body' => 'Richtig'])->assertOk()->assertJsonPath('body', 'Richtig')->assertJsonMissingPath('likes');
+        $this->actingAs($this->carl)->getJson("{$url}/neu?after={$id}")->assertJsonPath('recent.0.body', 'Richtig');
+
+        $this->actingAs($this->ben)->deleteJson("{$url}/{$id}")->assertOk();
+        $this->assertDatabaseCount('private_messages', 0);
+        $this->assertSame([], Storage::disk('media')->allFiles());
+        $this->actingAs($this->carl)->getJson("{$url}/neu?after={$id}")->assertJsonPath('recent', []);
+        $this->get($this->url($this->family, 'chats'))->assertInertia(fn (Page $page) => $page->has('conversations', 0));
+    }
+
+    public function test_after_the_other_person_left_own_messages_can_only_be_deleted(): void
+    {
+        $chat = $this->chat($this->family, $this->ben, $this->carl);
+        $message = $chat->messages()->create(['user_id' => $this->ben->id, 'body' => 'x']);
+        $this->carl->memberships()->delete();
+        $url = $this->url($this->family, "chats/{$chat->id}/{$message->id}");
+
+        $this->actingAs($this->ben)->putJson($url, ['body' => 'y'])->assertForbidden();
+        $this->deleteJson($url)->assertOk();
     }
 }

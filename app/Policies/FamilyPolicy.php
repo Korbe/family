@@ -19,7 +19,13 @@ class FamilyPolicy
         return $user->is_super_admin;
     }
 
-    /** Name, Rollen, Einladungen, Mitglieder entfernen, Familie löschen. */
+    /** Einladen darf nur der Super-Admin, und nur in Familien, in denen er selbst Mitglied ist. */
+    public function invite(User $user, Family $family): bool
+    {
+        return $user->is_super_admin && $this->view($user, $family);
+    }
+
+    /** Name, Rollen, Mitglieder entfernen, Familie löschen. */
     public function manage(User $user, Family $family): bool
     {
         return $user->membershipIn($family->id)?->role === FamilyRole::Admin;

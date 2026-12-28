@@ -29,12 +29,14 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             ...ProfileRules::rules(),
         ])->validate();
 
-        DB::transaction(function () use ($user, $data) {
-            $user->forceFill(Arr::only($data, ['first_name', 'last_name', 'email']))->save();
+        DB::transaction(function () use ($user, $data, $emailChanges) {
+            $user->forceFill(Arr::only($data, ['first_name', 'last_name', 'email'])
+                + ($emailChanges ? ['email_verified_at' => null] : []))->save();
             $user->profile()->updateOrCreate([], Arr::only($data, array_keys(ProfileRules::rules())));
         });
 
         if ($emailChanges) {
+            $user->sendEmailVerificationNotification();
             SecurityLog::write('user.email_changed', ['user' => $user->id]);
         }
     }

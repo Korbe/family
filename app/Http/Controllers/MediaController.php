@@ -26,7 +26,15 @@ class MediaController extends Controller
         };
         abort_unless($allowed, 404);
 
-        return $this->send($media, $size === 'thumb' ? 'thumb' : '');
+        if ($owner instanceof GalleryPhoto || ! $owner->view_once) {
+            return $this->send($media, $size === 'thumb' ? 'thumb' : '');
+        }
+
+        abort_unless($size === 'original' && $owner->mediaOpenFor($request->user()->id), 404);
+        $response = $this->send($media);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     public function memberAvatar(Family $family, User $member): BinaryFileResponse
@@ -44,6 +52,9 @@ class MediaController extends Controller
         $path = $media->getPath($conversion);
         abort_unless(is_file($path), 404);
 
-        return response()->file($path)->setPrivate()->setMaxAge(3600);
+        // MOV-Dateien spielt Chrome nur unter diesem Namen ab.
+        $headers = $media->getCustomProperty('video') ? ['Content-Type' => 'video/mp4'] : [];
+
+        return response()->file($path, $headers)->setPrivate()->setMaxAge(3600);
     }
 }

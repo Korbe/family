@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GalleryController;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/einladung/{token}', [InvitationController::class, 'show'])
     ->middleware('throttle:invitations')->name('invitations.show');
+
+Route::get('/email/bestaetigen/{user}/{hash}', [EmailController::class, 'confirm'])
+    ->whereNumber('user')->middleware('throttle:invitations')->name('email.confirm');
 
 Route::middleware('auth')->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
@@ -36,6 +40,7 @@ Route::middleware(['auth', 'onboarded'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
     Route::get('/konto', [AccountController::class, 'edit'])->name('account.edit');
+    Route::post('/konto/email-bestaetigen', [EmailController::class, 'send'])->middleware('throttle:sensitive');
     Route::put('/konto/farbe', [AccountController::class, 'palette']);
     Route::get('/konto/profilbild', [MediaController::class, 'ownAvatar'])->name('account.avatar');
     Route::post('/konto/profilbild', [AccountController::class, 'storeAvatar'])->middleware('throttle:uploads');
@@ -62,7 +67,10 @@ Route::middleware(['auth', 'onboarded'])->group(function () {
         Route::get('/feed/neu', [FeedController::class, 'updates']);
         Route::post('/feed', [FeedController::class, 'store'])->middleware('throttle:messages');
         Route::post('/feed/gelesen', [FeedController::class, 'read']);
+        Route::put('/feed/{feedMessage}', [FeedController::class, 'update'])->middleware('throttle:messages');
         Route::delete('/feed/{feedMessage}', [FeedController::class, 'destroy'])->middleware('throttle:messages');
+        Route::post('/feed/{feedMessage}/ansehen', [FeedController::class, 'reveal'])->middleware('throttle:messages');
+        Route::post('/feed/{feedMessage}/angesehen', [FeedController::class, 'hide']);
         Route::put('/feed/{feedMessage}/like', [FeedController::class, 'like'])->middleware('throttle:messages');
         Route::delete('/feed/{feedMessage}/like', [FeedController::class, 'unlike'])->middleware('throttle:messages');
 
@@ -73,6 +81,10 @@ Route::middleware(['auth', 'onboarded'])->group(function () {
         Route::get('/chats/{conversation}/neu', [ChatController::class, 'updates']);
         Route::post('/chats/{conversation}', [ChatController::class, 'store'])->middleware('throttle:messages');
         Route::post('/chats/{conversation}/gelesen', [ChatController::class, 'read']);
+        Route::put('/chats/{conversation}/{message}', [ChatController::class, 'update'])->middleware('throttle:messages');
+        Route::delete('/chats/{conversation}/{message}', [ChatController::class, 'destroy'])->middleware('throttle:messages');
+        Route::post('/chats/{conversation}/{message}/ansehen', [ChatController::class, 'reveal'])->middleware('throttle:messages');
+        Route::post('/chats/{conversation}/{message}/angesehen', [ChatController::class, 'hide']);
 
         Route::get('/kalender', [CalendarController::class, 'index'])->name('family.calendar');
         Route::post('/kalender', [CalendarController::class, 'store'])->middleware('throttle:messages');
