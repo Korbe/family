@@ -1,13 +1,4 @@
-# Offene fachliche Entscheidungen
-
-Wo der Auftrag nichts festlegt, gilt vorerst die vorsichtigste einfache Lösung.
-
-| Thema | Aktuell | Zu klären |
-|---|---|---|
-| Private Chats | Nur zu zweit | Gruppenchats? |
-| Datenschutz | Export und Löschung vorhanden | Datenschutzerklärung und Impressum müssen von dir kommen |
-
-## Entschieden
+# Fachliche Entscheidungen
 
 - **Konten:** nur mit Einladung (`FAMILY_OPEN_REGISTRATION=false`). Familien gründet und einladen darf nur der Super-Admin (`users.is_super_admin`, gesetzt vom `SuperAdminSeeder`). In Familien, in denen er kein Mitglied ist, hat er keinen Einblick.
 - **Einladungen:** Ein Link gilt für eine Person und 14 Tage. Der Super-Admin lädt nur in Familien ein, in denen er selbst Mitglied ist.

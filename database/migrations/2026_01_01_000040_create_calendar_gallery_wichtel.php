@@ -35,8 +35,8 @@ return new class extends Migration
             $table->index(['family_id', 'id']);
         });
 
-        // Nur technische Grundlage. Auslosung, Ausschlüsse und Teilnahmebedingungen
-        // sind fachlich noch offen (siehe docs/OFFENE-ENTSCHEIDUNGEN.md).
+        // Nur technische Grundlage. Auslosung und Ausschlüsse kamen mit späteren
+        // Migrationen dazu (Regeln siehe docs/ENTSCHEIDUNGEN.md).
         Schema::create('wichtel_rounds', function (Blueprint $table) {
             $table->id();
             $table->foreignId('family_id')->constrained()->cascadeOnDelete();

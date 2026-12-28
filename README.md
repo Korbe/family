@@ -43,4 +43,4 @@ Gegen MySQL testen: `DB_CONNECTION=mysql` und `DB_DATABASE=<eigene Testdatenbank
 
 - [Architektur](docs/ARCHITEKTUR.md)
 - [Betrieb und was das Deployment-Skript braucht](docs/BETRIEB.md)
-- [Offene fachliche Entscheidungen](docs/OFFENE-ENTSCHEIDUNGEN.md)
+- [Fachliche Entscheidungen](docs/ENTSCHEIDUNGEN.md)
