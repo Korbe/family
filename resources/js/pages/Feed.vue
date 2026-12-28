@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import ChatThread from '@/components/ChatThread.vue';
+import InstallBanner from '@/components/InstallBanner.vue';
 import { eventStart, eventTime, relativeDay } from '@/lib/dates';
+import { useInstall } from '@/lib/install';
 import { usePush } from '@/lib/push';
 import type { CalendarEvent, Completion, Timeline } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
@@ -11,6 +13,16 @@ const props = defineProps<{ timeline: Timeline; upcoming: CalendarEvent[]; compl
 
 const page = usePage();
 const base = computed(() => `/familie/${page.props.family!.id}`);
+
+// Nach dem Schließen kommt der Banner erst nach einer Woche wieder.
+const INSTALL_DISMISSED = 'installieren-geschlossen-am';
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const { canInstall } = useInstall();
+const installDismissed = ref(Date.now() - Number(localStorage.getItem(INSTALL_DISMISSED)) < WEEK);
+function dismissInstall() {
+    installDismissed.value = true;
+    localStorage.setItem(INSTALL_DISMISSED, String(Date.now()));
+}
 
 const DISMISSED = 'push-hinweis-geschlossen';
 const { state, enable } = usePush();
@@ -41,13 +53,14 @@ function dismissProfile() {
                     <span class="text-muted">{{ relativeDay(eventStart(event)) }}, {{ eventTime(event) }}</span>
                 </Link>
             </div>
-            <div v-if="state === 'off' && !dismissed" class="flex items-center gap-3 border-b border-line bg-surface py-1.5 pr-1 pl-4 text-sm">
+            <!-- Immer nur ein Hinweis auf einmal -->
+            <InstallBanner v-if="canInstall && !installDismissed" @close="dismissInstall" />
+            <div v-else-if="state === 'off' && !dismissed" class="flex items-center gap-3 border-b border-line bg-surface py-1.5 pr-1 pl-4 text-sm">
                 <Bell class="size-5 shrink-0 text-accent" aria-hidden="true" />
                 <p class="mr-auto">Sofort erfahren, wenn jemand schreibt?</p>
                 <button type="button" class="min-h-11 px-2 font-semibold text-accent hover:underline" @click="enable().catch(() => undefined)">Einschalten</button>
                 <button type="button" class="flex size-11 items-center justify-center rounded-full hover:bg-canvas" aria-label="Hinweis schließen" @click="dismiss"><X class="size-4" aria-hidden="true" /></button>
             </div>
-            <!-- Immer nur ein Hinweis auf einmal -->
             <div v-else-if="state !== 'loading' && nextStep && !profileDismissed" class="flex items-center gap-3 border-b border-line bg-surface py-1.5 pr-1 pl-4 text-sm">
                 <UserRound class="size-5 shrink-0 text-accent" aria-hidden="true" />
                 <Link href="/konto" class="mr-auto flex min-h-11 min-w-0 flex-col justify-center hover:underline">

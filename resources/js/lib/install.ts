@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface InstallPromptEvent extends Event {
     prompt(): Promise<void>;
@@ -28,6 +28,12 @@ export function listenForInstallPrompt(): void {
     });
 }
 
+/**
+ * Chrome und Edge melden sich nur, solange die App nicht installiert ist.
+ * iPhone und iPad melden nichts, dort zählt, ob die Seite im Browser läuft.
+ */
+const canInstall = computed(() => !installed.value && (promptEvent.value !== null || isIos()));
+
 export function useInstall() {
     async function install(): Promise<void> {
         const event = promptEvent.value;
@@ -38,5 +44,5 @@ export function useInstall() {
         promptEvent.value = null;
     }
 
-    return { promptEvent, installed, install, ios: isIos() };
+    return { promptEvent, installed, canInstall, install, ios: isIos() };
 }
