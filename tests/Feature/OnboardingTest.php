@@ -114,6 +114,39 @@ class OnboardingTest extends TestCase
         $this->assertSame(2, $user->families()->count());
     }
 
+    public function test_group_link_admits_several_people_for_24_hours(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $family = Family::factory()->withMembers($admin)->create();
+        $create = function () use ($admin, $family) {
+            $this->actingAs($admin)->post($this->url($family, 'einladungen'), ['shared' => true])->assertSessionHasNoErrors();
+
+            return parse_url(session('invite_link'), PHP_URL_PATH);
+        };
+        $this->actingAs($admin)->post($this->url($family, 'einladungen'), ['shared' => true, 'email' => 'mia@example.test'])->assertSessionHasErrors('email');
+
+        $link = $create();
+        $this->get($this->url($family, 'einstellungen'))->assertInertia(fn (Page $page) => $page->where('invitations.0.shared', true));
+        [$ben, $clara, $late, $next] = User::factory(4)->create();
+        $this->travel(23)->hours();
+        foreach ([$ben, $clara] as $user) {
+            $this->actingAs($user)->post($link)->assertRedirect($this->url($family, 'feed'));
+            $this->assertSame('member', $user->membershipIn($family->id)->role->value);
+        }
+        $this->travel(61)->minutes();
+        $this->actingAs($late)->post($link)->assertRedirect($link);
+        $this->assertNull($late->membershipIn($family->id));
+
+        // Wer entfernt wurde, kommt über den offenen Link nicht zurück. Freiwilliges Verlassen beendet ihn nicht.
+        $link = $create();
+        $members = app(FamilyMembers::class);
+        $members->remove($clara->membershipIn($family->id), $clara);
+        $this->actingAs($next)->post($link)->assertRedirect($this->url($family, 'feed'));
+        $members->remove($ben->membershipIn($family->id), $admin);
+        $this->actingAs($ben)->post($link)->assertRedirect($link);
+        $this->assertNull($ben->membershipIn($family->id));
+    }
+
     public function test_registration_needs_an_invitation(): void
     {
         $this->get('/login')->assertInertia(fn (Page $page) => $page->where('can_register', false));

@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['invited_by', 'email', 'token_hash', 'expires_at'])]
+#[Fillable(['invited_by', 'email', 'shared', 'token_hash', 'expires_at'])]
 #[Hidden(['token_hash'])]
 class FamilyInvitation extends Model
 {
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
+        return ['shared' => 'boolean', 'expires_at' => 'datetime', 'accepted_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Family, $this> */

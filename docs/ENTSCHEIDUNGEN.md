@@ -1,7 +1,7 @@
 # Fachliche Entscheidungen
 
 - **Konten:** nur mit Einladung (`FAMILY_OPEN_REGISTRATION=false`). Familien gründet und einladen darf nur der Super-Admin (`users.is_super_admin`, gesetzt vom `SuperAdminSeeder`). In Familien, in denen er kein Mitglied ist, hat er keinen Einblick.
-- **Einladungen:** Ein Link gilt für eine Person und 14 Tage. Der Super-Admin lädt nur in Familien ein, in denen er selbst Mitglied ist.
+- **Einladungen:** Ein Link gilt für eine Person und 14 Tage, ein Gruppenlink 24 Stunden für beliebig viele. Wird jemand aus der Familie entfernt, enden offene Gruppenlinks sofort. Der Super-Admin lädt nur in Familien ein, in denen er selbst Mitglied ist.
 - **E-Mail-Adresse:** Nach der Registrierung und nach jeder Änderung kommt ein Bestätigungslink, 7 Tage gültig. Ohne Bestätigung bleibt die App benutzbar, ein Hinweis im Feed und unter „Mein Konto“ erinnert daran. So sperrt eine verspätete Mail niemanden aus.
 - **Rollen:** Verwaltung und Mitglied, keine eigene Rolle für Kinder.
 - **Termine:** Alle erstellen, ändern dürfen Ersteller und Verwaltung.

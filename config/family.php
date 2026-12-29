@@ -9,6 +9,8 @@ return [
     'trusted_proxies' => array_filter(explode(',', (string) env('TRUSTED_PROXIES', ''))),
 
     'invitation_days' => 14,
+    // Gruppenlinks gelten für beliebig viele Personen, deshalb nur kurz.
+    'shared_invitation_hours' => 24,
     'birthday_reminder_days' => 7,
     // Ungeöffnete Fotos und Videos zum einmal Ansehen verschwinden nach so vielen Tagen.
     'view_once_days' => 14,

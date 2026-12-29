@@ -47,9 +47,12 @@ class InvitationController extends Controller
     public function store(Request $request, CurrentFamily $current): RedirectResponse
     {
         Gate::authorize('invite', $current->family);
-        $data = $request->validate(['email' => ['nullable', 'email', 'max:255']]);
+        $data = $request->validate([
+            'email' => ['nullable', 'email', 'max:255', 'prohibited_if_accepted:shared'],
+            'shared' => ['boolean'],
+        ]);
 
-        [, $token] = $this->members->invite($current->family, $request->user(), $data['email'] ?? null);
+        [, $token] = $this->members->invite($current->family, $request->user(), $data['email'] ?? null, $request->boolean('shared'));
         $link = route('invitations.show', $token);
 
         if (! empty($data['email'])) {

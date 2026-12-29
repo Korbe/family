@@ -28,17 +28,23 @@ class FamilyMembers
         });
     }
 
-    /** @return array{0: FamilyInvitation, 1: string} Einladung und einmalig sichtbarer Token */
-    public function invite(Family $family, User $inviter, ?string $email): array
+    /**
+     * @param  bool  $shared  Gruppenlink für beliebig viele Personen statt für eine
+     * @return array{0: FamilyInvitation, 1: string} Einladung und einmalig sichtbarer Token
+     */
+    public function invite(Family $family, User $inviter, ?string $email, bool $shared = false): array
     {
         $token = Str::random(48);
         $invitation = $family->invitations()->create([
             'invited_by' => $inviter->id,
             'email' => $email,
+            'shared' => $shared,
             'token_hash' => hash('sha256', $token),
-            'expires_at' => now()->addDays(config('family.invitation_days')),
+            'expires_at' => $shared
+                ? now()->addHours(config('family.shared_invitation_hours'))
+                : now()->addDays(config('family.invitation_days')),
         ]);
-        SecurityLog::write('invitation.created', ['family' => $family->id, 'user' => $inviter->id, 'invitation' => $invitation->id]);
+        SecurityLog::write('invitation.created', ['family' => $family->id, 'user' => $inviter->id, 'invitation' => $invitation->id, 'shared' => $shared]);
 
         return [$invitation, $token];
     }
@@ -62,9 +68,12 @@ class FamilyMembers
                     'role' => FamilyRole::Member,
                     'last_read_feed_message_id' => (int) $family->feedMessages()->max('id'),
                 ]);
-                $invitation->forceFill(['accepted_at' => now(), 'accepted_by' => $user->id])->save();
+                // Ein Gruppenlink bleibt bis zum Ablauf offen.
+                if (! $invitation->shared) {
+                    $invitation->forceFill(['accepted_at' => now(), 'accepted_by' => $user->id])->save();
+                }
                 $this->bot->announceJoin($membership);
-                SecurityLog::write('membership.created', ['family' => $family->id, 'user' => $user->id]);
+                SecurityLog::write('membership.created', ['family' => $family->id, 'user' => $user->id, 'invitation' => $invitation->id]);
             }
 
             $user->forceFill(['last_family_id' => $family->id])->save();
@@ -94,6 +103,10 @@ class FamilyMembers
             // Persönliche Hinweise gehören zur Mitgliedschaft und enden mit ihr.
             $membership->family->systemNotifications()->where('user_id', $membership->user_id)->delete();
             $membership->delete();
+            // Wer entfernt wurde, soll nicht über einen offenen Gruppenlink zurückkommen.
+            if ($actor->id !== $membership->user_id) {
+                $membership->family->invitations()->where('shared', true)->delete();
+            }
             // Vor der Auslosung fällt auch der Wichtelwunsch weg. Danach bleibt die Reihe bestehen.
             $this->wichteln->memberLeft($membership->family, $membership->user_id);
             SecurityLog::write('membership.removed', [

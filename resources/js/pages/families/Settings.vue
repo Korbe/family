@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import Field from '@/components/Field.vue';
-import { formatDate } from '@/lib/dates';
+import { dayKey, formatDate, formatTime, relativeDay } from '@/lib/dates';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Copy } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
     preferences: { push_feed: boolean; push_private: boolean; push_reminders: boolean };
-    invitations: { id: number; email: string | null; expires_at: string }[];
+    invitations: { id: number; email: string | null; shared: boolean; expires_at: string }[];
 }>();
 const page = usePage();
 const family = computed(() => page.props.family!);
@@ -16,6 +16,8 @@ const link = computed(() => page.props.flash.invite_link);
 
 const name = useForm({ name: family.value.name });
 const invite = useForm({ email: '' });
+const group = useForm({ shared: true });
+const sharedLink = ref(false);
 const preferences = useForm({ ...props.preferences });
 const removal = useForm({ name: '' });
 const leaving = ref(false);
@@ -33,7 +35,17 @@ async function copy() {
     copied.value = true;
     setTimeout(() => (copied.value = false), 2000);
 }
-const sendInvite = () => invite.post(`${base.value}/einladungen`, { preserveScroll: true, onSuccess: () => invite.reset() });
+const sendInvite = () =>
+    invite.post(`${base.value}/einladungen`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            sharedLink.value = false;
+            invite.reset();
+        },
+    });
+const createGroupLink = () => group.post(`${base.value}/einladungen`, { preserveScroll: true, onSuccess: () => (sharedLink.value = true) });
+const openUntil = (entry: { shared: boolean; expires_at: string }) =>
+    entry.shared ? `${relativeDay(dayKey(new Date(entry.expires_at)))}, ${formatTime(entry.expires_at)}` : formatDate(entry.expires_at.slice(0, 10));
 </script>
 
 <template>
@@ -48,8 +60,13 @@ const sendInvite = () => invite.post(`${base.value}/einladungen`, { preserveScro
                 <Field v-model="invite.email" label="E-Mail-Adresse (freiwillig)" type="email" autocomplete="off" :error="invite.errors.email" />
                 <button type="submit" class="btn btn-primary" :disabled="invite.processing">{{ invite.email ? 'Einladung senden' : 'Einladungslink erstellen' }}</button>
             </form>
+            <div class="mt-5 border-t border-line pt-4">
+                <h3 class="font-bold">Mehrere auf einmal einladen</h3>
+                <p class="mt-1 text-muted">Ein Gruppenlink gilt 24 Stunden für beliebig viele Personen. Wer ihn bekommt, kann beitreten und den ganzen Feed sehen.</p>
+                <button type="button" class="btn btn-quiet mt-3" :disabled="group.processing" @click="createGroupLink">Gruppenlink erstellen</button>
+            </div>
             <div v-if="link" class="mt-4 rounded-2xl bg-canvas p-4">
-                <label for="invite-link" class="text-sm font-semibold">Einladungslink, nur jetzt sichtbar</label>
+                <label for="invite-link" class="text-sm font-semibold">{{ sharedLink ? 'Gruppenlink für 24 Stunden' : 'Einladungslink für eine Person' }}, nur jetzt sichtbar</label>
                 <div class="mt-2 flex gap-2">
                     <input id="invite-link" :value="link" readonly class="field min-w-0 flex-1" @focus="($event.target as HTMLInputElement).select()" />
                     <button type="button" class="btn btn-quiet shrink-0" @click="copy"><Copy class="size-5" aria-hidden="true" /> {{ copied ? 'Kopiert' : 'Kopieren' }}</button>
@@ -57,7 +74,7 @@ const sendInvite = () => invite.post(`${base.value}/einladungen`, { preserveScro
             </div>
             <ul v-if="invitations.length" class="mt-4 divide-y divide-line border-t border-line">
                 <li v-for="entry in invitations" :key="entry.id" class="flex items-center justify-between gap-3 py-2">
-                    <div class="min-w-0"><p class="truncate font-medium">{{ entry.email ?? 'Link ohne E-Mail' }}</p><p class="text-sm text-muted">Offen bis {{ formatDate(entry.expires_at.slice(0, 10)) }}</p></div>
+                    <div class="min-w-0"><p class="truncate font-medium">{{ entry.shared ? 'Gruppenlink' : (entry.email ?? 'Link ohne E-Mail') }}</p><p class="text-sm text-muted">Offen bis {{ openUntil(entry) }}</p></div>
                     <button type="button" class="min-h-11 px-2 font-semibold text-danger hover:underline" @click="router.delete(`${base}/einladungen/${entry.id}`, { preserveScroll: true })">Zurückziehen</button>
                 </li>
             </ul>

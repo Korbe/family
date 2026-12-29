@@ -51,7 +51,7 @@ Der Service Worker speichert nur Programmdateien und eine neutrale Offline-Seite
 ## Weitere Sicherheit
 
 - Strenge Content Security Policy, CSRF-Schutz, Ratenbegrenzung für Anmeldung, Nachrichten und Uploads.
-- Einladungs-Token werden nur als Hash gespeichert und gelten einmal für 14 Tage.
+- Einladungs-Token werden nur als Hash gespeichert und gelten einmal für 14 Tage, Gruppenlinks (`shared`) 24 Stunden für beliebig viele Personen.
 - Push-Adressen werden nur für die Dienste von Google, Mozilla, Microsoft und Apple angenommen.
 - Push zu Privatnachrichten nennt nur den Vornamen, nie den Inhalt.
 - `storage/logs/security-*.log` enthält Anmeldungen, Mitgliedschaften und abgewiesene Zugriffe mit IDs und IP-Adresse, 90 Tage lang.

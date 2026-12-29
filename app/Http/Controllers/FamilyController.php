@@ -35,6 +35,7 @@ class FamilyController extends Controller
                 ->map(fn ($invitation) => [
                     'id' => $invitation->id,
                     'email' => $invitation->email,
+                    'shared' => $invitation->shared,
                     'expires_at' => $invitation->expires_at->toIso8601String(),
                 ])
             : [];

@@ -11,14 +11,14 @@ const me = usePage().props.auth;
     <Head title="Einladung" />
     <template v-if="!family_name">
         <h1 class="text-3xl font-bold">Dieser Link gilt nicht mehr</h1>
-        <p class="mt-3 text-muted">Einladungen gelten 14 Tage und nur einmal. Bitte lass dir einen neuen Link schicken.</p>
+        <p class="mt-3 text-muted">Er ist abgelaufen, schon benutzt oder zurückgezogen. Bitte lass dir einen neuen schicken.</p>
         <Link href="/" class="btn btn-primary mt-6">Zur App</Link>
     </template>
     <template v-else>
         <p class="font-semibold text-muted">Du bist eingeladen</p>
         <h1 class="mt-1 text-4xl font-bold break-words">{{ family_name }}</h1>
         <template v-if="already_member">
-            <p class="mt-3 text-muted">Du bist hier schon Mitglied. Der Link bleibt für die eingeladene Person gültig.</p>
+            <p class="mt-3 text-muted">Du bist hier schon Mitglied. Der Link bleibt für andere gültig.</p>
             <Link href="/" class="btn btn-primary mt-6">Zur App</Link>
         </template>
         <template v-else-if="me">
